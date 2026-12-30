@@ -10,7 +10,7 @@ export function AdminReservationsPage(){
   const [loading,setLoading]=useState(true);
   const [msg,setMsg]=useState('');
   const flash=(t:string)=>{ setMsg(t); };
-  const load=async()=>{ try { setItems(await adminApi.reservations()); } catch { setMsg('Impossible de charger les réservations.'); } finally { setLoading(false); } };
+  const load=async()=>{ try { const d=await adminApi.reservations(); setItems(Array.isArray(d)?d:[]); } catch { setMsg('Impossible de charger les réservations.'); } finally { setLoading(false); } };
   useEffect(()=>{load();},[]);
   async function setStatus(id:string,status:string){ try { await adminApi.updateReservation(id,status); flash(status==='CONFIRMED' ? 'Réservation confirmée.' : 'Réservation refusée.'); await load(); } catch(err:any){ setMsg(err?.response?.data?.message || 'Action impossible.'); } }
   async function remove(id:string){ if(!confirm('Supprimer cette réservation ?')) return; try { await adminApi.deleteReservation(id); flash('Réservation supprimée.'); await load(); } catch(err:any){ setMsg(err?.response?.data?.message || 'Suppression impossible.'); } }

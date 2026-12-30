@@ -39,7 +39,17 @@ export function HomePage() {
     ['Proposez-vous des options pour les allergies ?', 'Indiquez vos allergies ou remarques dans le champ prévu lors de la commande. Nous en tiendrons compte dans la mesure du possible.'],
   ];
 
-  useEffect(() => { publicApi.catalog().then(d => { setCategories(d.categories); setDishes(d.dishes); setBanners(d.banners); setSettings(d.settings); }).catch(()=>{}).finally(()=>setLoading(false)); }, []);
+  useEffect(() => {
+    publicApi.catalog()
+      .then(d => {
+        setCategories(Array.isArray(d?.categories) ? d.categories : []);
+        setDishes(Array.isArray(d?.dishes) ? d.dishes : []);
+        setBanners(Array.isArray(d?.banners) ? d.banners : []);
+        setSettings(d?.settings ?? null);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
   useEffect(() => { if (banners.length < 2 || modal) return; if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const t = setInterval(() => setSlide(s => (s + 1) % banners.length), 6000); return () => clearInterval(t); }, [banners.length, modal]);
   function showToast(t:string){ setToast(t); window.setTimeout(()=>setToast(''), 2000); }
 
@@ -48,8 +58,8 @@ export function HomePage() {
     if (trie) l = [...l].sort((a,b)=>a.priceCfa-b.priceCfa);
     return l;
   }, [dishes, cat, q, trie]);
-  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
-  useEffect(() => { const m = window.matchMedia('(min-width: 1024px)'); const on = (e:MediaQueryListEvent|MediaQueryList) => setIsDesktop(e.matches); on(m); m.addEventListener('change', on as any); return () => m.removeEventListener('change', on as any); }, []);
+  const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false));
+  useEffect(() => { if (typeof window === 'undefined' || !window.matchMedia) return; const m = window.matchMedia('(min-width: 1024px)'); const on = (e:MediaQueryListEvent|MediaQueryList) => setIsDesktop(e.matches); on(m); m.addEventListener?.('change', on as any); return () => m.removeEventListener?.('change', on as any); }, []);
   const perPage = isDesktop && cat === 'Tout' && !q ? filtered.length || 1 : 6;
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const pageSafe = Math.min(page, totalPages);
@@ -155,7 +165,7 @@ export function HomePage() {
                 <div className="flex flex-col flex-1 p-2 sm:p-4">
                   <h3 className="font-semibold text-sm sm:text-base lg:text-xl"><Link to={`/plat/${p.id}`} className="hover:underline">{p.name}</Link></h3>
                   <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mt-1 flex-1">{p.description}</p>
-                  <p className="flex items-center gap-1 text-xs sm:text-sm mt-3"><Star className={`w-3 h-3 sm:w-4 sm:h-4 ${avgRating(p.reviews)?'fill-or text-or':'text-black/20'}`} />{avgRating(p.reviews) ? <>{avgRating(p.reviews)} <span className="text-neutral-400">({p.reviews!.length})</span></> : 'Nouveau'}</p>
+                  <p className="flex items-center gap-1 text-xs sm:text-sm mt-3"><Star className={`w-3 h-3 sm:w-4 sm:h-4 ${avgRating(p.reviews)?'fill-or text-or':'text-black/20'}`} />{avgRating(p.reviews) ? <>{avgRating(p.reviews)} <span className="text-neutral-400">({p.reviews?.length ?? 0})</span></> : 'Nouveau'}</p>
                   <div className="flex justify-between items-center mt-2"><b className="text-vert text-sm sm:text-lg whitespace-nowrap">{fcfa(p.priceCfa)}</b><button aria-label={`Ajouter ${p.name}`} onClick={()=>{cart.add(p); showToast(p.name+' ajouté au panier');}} className="grid place-items-center shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-or text-black hover:bg-vert hover:text-or active:scale-90 transition"><Plus className="w-5 h-5" /></button></div>
                 </div>
               </article>
@@ -304,15 +314,15 @@ export function HomePage() {
           </form>}
           {modal==='panier' && <div>
             <h3 className="font-serif text-2xl mb-3">Mon panier</h3>
-            {cart.lines.length ? <>
+            {(Array.isArray(cart.lines) && cart.lines.length) ? <>
               {cart.lines.map(l => (
-                <div key={l.dish.id} className="flex justify-between items-center gap-3 py-3 border-b text-sm">
-                  <span>{l.dish.name}<br/><b>{fcfa(l.dish.priceCfa * l.quantity)}</b></span>
-                  <span className="flex items-center gap-3"><button aria-label="Retirer" className="grid place-items-center w-8 h-8 rounded-full border" onClick={()=>cart.setQty(l.dish.id,l.quantity-1)}><Minus className="w-4 h-4" /></button>{l.quantity}<button aria-label="Ajouter" className="grid place-items-center w-8 h-8 rounded-full border" onClick={()=>cart.setQty(l.dish.id,l.quantity+1)}><Plus className="w-4 h-4" /></button></span>
+                <div key={l?.dish?.id} className="flex justify-between items-center gap-3 py-3 border-b text-sm">
+                  <span>{l?.dish?.name || ''}<br/><b>{fcfa((Number(l?.dish?.priceCfa)||0) * (Number(l?.quantity)||0))}</b></span>
+                  <span className="flex items-center gap-3"><button aria-label="Retirer" className="grid place-items-center w-8 h-8 rounded-full border" onClick={()=>cart.setQty(l.dish.id,(Number(l?.quantity)||0)-1)}><Minus className="w-4 h-4" /></button>{Number(l?.quantity)||0}<button aria-label="Ajouter" className="grid place-items-center w-8 h-8 rounded-full border" onClick={()=>cart.setQty(l.dish.id,(Number(l?.quantity)||0)+1)}><Plus className="w-4 h-4" /></button></span>
                 </div>
               ))}
-              <p className="mt-4 text-sm">Sous-total : {fcfa(cart.subtotal)}<br/>Remise week-end : −{fcfa(discount)}</p>
-              <p className="text-xl font-bold mt-1">Total : {fcfa(cart.subtotal - discount)}</p>
+              <p className="mt-4 text-sm">Sous-total : {fcfa(Number(cart.subtotal)||0)}<br/>Remise week-end : −{fcfa(discount)}</p>
+              <p className="text-xl font-bold mt-1">Total : {fcfa((Number(cart.subtotal)||0) - discount)}</p>
               <Link to="/commande" onClick={()=>setModal(null)} className="block text-center bg-or text-black rounded-full py-3 font-semibold mt-4">Passer la commande</Link>
             </> : <p>Votre panier est vide. Ajoutez un plat avec le bouton +.</p>}
           </div>}

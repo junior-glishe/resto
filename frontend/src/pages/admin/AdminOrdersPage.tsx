@@ -19,13 +19,14 @@ export function AdminOrdersPage() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const flash=(t:string)=>{ setMsg(t); };
-  const load = async () => { try { const d = await adminApi.orders(); setItems(d); setSel(cur => cur ? (d.find(x=>x.id===cur.id) ?? cur) : cur); } catch { setMsg('Impossible de charger les commandes.'); } finally { setLoading(false); } };
+  const load = async () => { try { const d = await adminApi.orders(); const safe = Array.isArray(d) ? d : []; setItems(safe); setSel(cur => cur ? (safe.find((x:any)=>x.id===cur.id) ?? cur) : cur); } catch { setMsg('Impossible de charger les commandes.'); } finally { setLoading(false); } };
   useEffect(()=>{ load(); },[]);
   async function setStatus(o: Order, status: string) { const k=o.id+':'+status; setBusyKey(k); try { await adminApi.updateOrderStatus(o.id,{status}); flash(`Commande ${o.publicCode} : étape "${label[status]||status}" validée.`); await load(); } catch (e:any) { setMsg(e?.response?.data?.message || 'Mise à jour impossible.'); } finally { setBusyKey(null); } }
   async function cancel(o: Order) { if(!confirm('Annuler cette commande ?')) return; try { await adminApi.updateOrderStatus(o.id,{status:'CANCELLED'}); flash(`Commande ${o.publicCode} annulée.`); await load(); setSel(null); } catch (e:any) { setMsg(e?.response?.data?.message || 'Annulation impossible.'); } }
   async function removeOne(o: Order) { if(!confirm(`Supprimer la commande ${o.publicCode} ?`)) return; try { await adminApi.deleteOrder(o.id); flash(`Commande ${o.publicCode} supprimée.`); setSel(null); await load(); } catch (e:any) { setMsg(e?.response?.data?.message || 'Suppression impossible.'); } }
   async function removeSelected() { if (!selected.length) return; if(!confirm(`Supprimer ${selected.length} commande(s) ?`)) return; try { await Promise.all(selected.map(id => adminApi.deleteOrder(id))); flash(`${selected.length} commande(s) supprimée(s).`); setSelected([]); setSel(null); await load(); } catch (e:any) { setMsg(e?.response?.data?.message || 'Suppression impossible.'); } }
-  const shown = items.filter(o => (o.publicCode+o.customer.fullName+o.customer.phone).toLowerCase().includes(q.toLowerCase()));
+  const safeItems = Array.isArray(items) ? items : [];
+  const shown = safeItems.filter(o => ((o?.publicCode||'')+(o?.customer?.fullName||'')+(o?.customer?.phone||'')).toLowerCase().includes(q.toLowerCase()));
   const allSelected = shown.length > 0 && shown.every(o => selected.includes(o.id));
   if (loading) return <AdminLoading text="Chargement des commandes…" />;
   return (
@@ -43,8 +44,8 @@ export function AdminOrdersPage() {
             <tr key={o.id}>
               <td><input type="checkbox" checked={selected.includes(o.id)} onChange={e=>setSelected(v=>e.target.checked?[...v,o.id]:v.filter(x=>x!==o.id))} aria-label={`Sélectionner ${o.publicCode}`} /></td>
               <td><span style={{fontWeight:700}}>{o.publicCode}</span><div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{new Date(o.placedAt).toLocaleString('fr-FR')}</div></td>
-              <td>{o.customer.fullName}<div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{(o.mode==='DINE_IN'||o.mode==='PICKUP')?`Table ${o.tableNumber||'-'}`:o.customer.phone}</div></td>
-              <td>{o.mode==='DELIVERY'?'Livraison':o.mode==='DINE_IN'?'Sur place':'À emporter'}<div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{o.payments[0]?.method==='MOBILE_MONEY'?'Mobile Money':'Espèces'}</div></td>
+              <td>{o?.customer?.fullName || ''}<div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{(o.mode==='DINE_IN'||o.mode==='PICKUP')?`Table ${o.tableNumber||'-'}`:(o?.customer?.phone || '')}</div></td>
+              <td>{o.mode==='DELIVERY'?'Livraison':o.mode==='DINE_IN'?'Sur place':'À emporter'}<div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{o?.payments?.[0]?.method==='MOBILE_MONEY'?'Mobile Money':'Espèces'}</div></td>
               <td><b>{fcfa(o.totalCfa)}</b></td>
               <td><span className={`badge ${badge[o.status]||'b-attente'}`}>{label[o.status]||o.status}</span></td>
               <td style={{textAlign:'right'}}><div style={{display:'flex',gap:8,justifyContent:'flex-end',flexWrap:'wrap'}}><button className="btn btn-fantome btn-sm" onClick={()=>setSel(o)}>Détails</button>{nextOf(o) && <button className="btn btn-sm" disabled={busyKey===o.id+':'+nextOf(o)} onClick={()=>setStatus(o, nextOf(o)!)}>{busyKey===o.id+':'+nextOf(o)?'...' : <>Avancer <ArrowRight size={14}/></>}</button>}</div></td>
@@ -60,7 +61,7 @@ export function AdminOrdersPage() {
           <div style={{padding:'22px 24px',maxHeight:'72vh',overflowY:'auto'}}>
             <p style={{marginBottom:16}}><span className={`badge ${badge[sel.status]||'b-attente'}`}>{label[sel.status]||sel.status}</span></p>
             <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:18}}>
-              {(() => { const steps = stepsFor(sel.mode); const cur = steps.indexOf(sel.status); return steps.map((s, i) => {
+              {(() => { const steps = stepsFor(sel.mode); const cur = Math.max(0, steps.indexOf(sel.status)); return steps.map((s, i) => {
                 const done = cur > i || sel.status === 'COMPLETED';
                 const current = cur === i && sel.status !== 'COMPLETED';
                 const isNext = i === cur + 1;
@@ -84,9 +85,9 @@ export function AdminOrdersPage() {
               }); })()}
               {sel.status==='CANCELLED' && <div style={{padding:'10px 12px',border:'1px solid #f2caca',borderRadius:12,background:'#fff6f6',color:'#b42318',fontWeight:600}}>Commande annulée</div>}
             </div>
-            <div style={{display:'flex',flexDirection:'column',gap:9}}>{sel.items.map((it,i)=><div key={i} style={{display:'flex',justifyContent:'space-between',borderBottom:'1px dashed var(--bord)',paddingBottom:9,fontSize:13}}><span>{it.quantity} × {it.dishName}</span><b>{fcfa(it.lineTotalCfa)}</b></div>)}</div>
-            <div style={{fontFamily:'"Source Serif 4",Georgia,serif',fontSize:24,fontWeight:700,textAlign:'right',margin:'14px 0'}}>{fcfa(sel.totalCfa)}</div>
-            <div style={{background:'var(--creme)',border:'1px solid var(--bord)',borderRadius:14,padding:'15px 16px',fontSize:12,lineHeight:1.9,color:'var(--gris)'}}><b style={{color:'var(--encre)'}}>{sel.customer.fullName}</b> · {(sel.mode==='DINE_IN'||sel.mode==='PICKUP')?`Table ${sel.tableNumber||'-'}`:sel.customer.phone}<br/>{sel.mode==='DELIVERY'?sel.address:sel.mode==='DINE_IN'?'Sur place':'À emporter'}<br/>Paiement : {sel.payments[0]?.method==='MOBILE_MONEY'?'Mobile Money':'Espèces'}<br/>{new Date(sel.placedAt).toLocaleString('fr-FR')}{sel.note?<><br/>Note : {sel.note}</>:null}</div>
+            <div style={{display:'flex',flexDirection:'column',gap:9}}>{(Array.isArray(sel.items)?sel.items:[]).map((it:any,i:number)=><div key={i} style={{display:'flex',justifyContent:'space-between',borderBottom:'1px dashed var(--bord)',paddingBottom:9,fontSize:13}}><span>{it.quantity} × {it.dishName}</span><b>{fcfa(Number(it.lineTotalCfa)||0)}</b></div>)}</div>
+            <div style={{fontFamily:'"Source Serif 4",Georgia,serif',fontSize:24,fontWeight:700,textAlign:'right',margin:'14px 0'}}>{fcfa(Number(sel.totalCfa)||0)}</div>
+            <div style={{background:'var(--creme)',border:'1px solid var(--bord)',borderRadius:14,padding:'15px 16px',fontSize:12,lineHeight:1.9,color:'var(--gris)'}}><b style={{color:'var(--encre)'}}>{sel?.customer?.fullName || ''}</b> · {(sel.mode==='DINE_IN'||sel.mode==='PICKUP')?`Table ${sel.tableNumber||'-'}`:(sel?.customer?.phone||'')}<br/>{sel.mode==='DELIVERY'?sel.address:sel.mode==='DINE_IN'?'Sur place':'À emporter'}<br/>Paiement : {sel?.payments?.[0]?.method==='MOBILE_MONEY'?'Mobile Money':'Espèces'}<br/>{sel.placedAt ? new Date(sel.placedAt).toLocaleString('fr-FR') : ''}{sel.note?<><br/>Note : {sel.note}</>:null}</div>
           </div>
           <div style={{display:'flex',justifyContent:'flex-end',gap:9,padding:'15px 24px',borderTop:'1px solid var(--bord)',background:'var(--creme)'}}>
             <button className="btn btn-danger btn-sm" onClick={()=>removeOne(sel)}><Trash2 size={14}/>Supprimer</button>

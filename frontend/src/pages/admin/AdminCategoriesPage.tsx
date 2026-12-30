@@ -12,7 +12,7 @@ export function AdminCategoriesPage(){
   const [busy,setBusy]=useState(false);
   const [msg,setMsg]=useState('');
   const flash=(t:string)=>{ setMsg(t); };
-  const load=async()=>{ try { setItems(await adminApi.categories()); } catch { setMsg('Impossible de charger les catégories.'); } finally { setLoading(false); } };
+  const load=async()=>{ try { const d=await adminApi.categories(); setItems(Array.isArray(d)?d:[]); } catch { setMsg('Impossible de charger les catégories.'); } finally { setLoading(false); } };
   useEffect(()=>{load();},[]);
   function onFile(file?: File|null){
     if(!file) return;

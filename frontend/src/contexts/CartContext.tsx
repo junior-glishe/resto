@@ -16,22 +16,27 @@ const KEY = 'sa_cart_v2';
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(() => {
-    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter((l: any) => l && l.dish && typeof l.quantity === 'number') : [];
+    } catch { return []; }
   });
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(lines)); }, [lines]);
 
+  const safeLines = Array.isArray(lines) ? lines : [];
   const value = useMemo<CartCtx>(() => ({
-    lines,
-    count: lines.reduce((s, l) => s + l.quantity, 0),
-    subtotal: lines.reduce((s, l) => s + l.quantity * l.dish.priceCfa, 0),
+    lines: safeLines,
+    count: safeLines.reduce((s, l) => s + (Number(l.quantity) || 0), 0),
+    subtotal: safeLines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l?.dish?.priceCfa) || 0), 0),
     add: (dish) => setLines((prev) => {
-      const i = prev.findIndex((l) => l.dish.id === dish.id);
-      if (i >= 0) { const next = [...prev]; next[i] = { ...next[i], quantity: next[i].quantity + 1 }; return next; }
-      return [...prev, { dish, quantity: 1 }];
+      const safe = Array.isArray(prev) ? prev : [];
+      const i = safe.findIndex((l) => l?.dish?.id === dish.id);
+      if (i >= 0) { const next = [...safe]; next[i] = { ...next[i], quantity: (Number(next[i].quantity) || 0) + 1 }; return next; }
+      return [...safe, { dish, quantity: 1 }];
     }),
-    setQty: (dishId, qty) => setLines((prev) => prev.flatMap((l) => l.dish.id !== dishId ? [l] : qty > 0 ? [{ ...l, quantity: qty }] : [])),
+    setQty: (dishId, qty) => setLines((prev) => (Array.isArray(prev) ? prev : []).flatMap((l) => l?.dish?.id !== dishId ? [l] : qty > 0 ? [{ ...l, quantity: qty }] : [])),
     clear: () => setLines([]),
-  }), [lines]);
+  }), [safeLines]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

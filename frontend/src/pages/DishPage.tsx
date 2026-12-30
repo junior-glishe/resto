@@ -30,11 +30,12 @@ export function DishPage() {
     setLoading(true); setQty(1); setMsg(''); setAdded('');
     Promise.all([
       publicApi.catalog().then(d => {
-        const found = d.dishes.find(x=>x.id===id) || null;
+        const list = Array.isArray(d?.dishes) ? d.dishes : [];
+        const found = list.find(x=>x.id===id) || null;
         setDish(found);
-        setRelated(found ? d.dishes.filter(x => x.id !== found.id && x.categoryId === found.categoryId).slice(0,4) : d.dishes.filter(x=>x.id!==id).slice(0,4));
-      }),
-      publicApi.reviews(id).then(r => { setReviews(r.items); setAvg(r.average); setCount(r.count); }).catch(()=>{}),
+        setRelated(found ? list.filter(x => x.id !== found.id && x.categoryId === found.categoryId).slice(0,4) : list.filter(x=>x.id!==id).slice(0,4));
+      }).catch(()=>{ setDish(null); setRelated([]); }),
+      publicApi.reviews(id).then(r => { setReviews(Array.isArray(r?.items) ? r.items : []); setAvg(Number(r?.average) || 0); setCount(Number(r?.count) || 0); }).catch(()=>{ setReviews([]); setAvg(0); setCount(0); }),
     ]).catch(()=>{}).finally(()=>setLoading(false));
   }, [id]);
 

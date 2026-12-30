@@ -14,12 +14,14 @@ export function CheckoutPage() {
   const [form, setForm] = useState({ fullName:'', phone:'', tableNumber:'', address:'', note:'' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(()=>{ publicApi.catalog().then(d=>setSettings(d.settings)).catch(()=>{}); }, []);
+  useEffect(()=>{ publicApi.catalog().then(d=>setSettings(d?.settings ?? null)).catch(()=>{}); }, []);
 
   const promo = settings?.promoPercent ?? 20;
+  const safeLines = Array.isArray(cart.lines) ? cart.lines : [];
+  const subtotal = Number(cart.subtotal) || 0;
   const deliveryFee = mode === 'DELIVERY' ? (settings?.deliveryFeeCfa ?? 1000) : 0;
-  const discount = Math.round(cart.subtotal * promo / 100);
-  const total = cart.subtotal - discount + deliveryFee;
+  const discount = Math.round(subtotal * promo / 100);
+  const total = subtotal - discount + deliveryFee;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(''); setBusy(true);
@@ -39,7 +41,7 @@ export function CheckoutPage() {
     finally { setBusy(false); }
   }
 
-  if (!cart.lines.length) return <div className="wrap py-10"><h1 className="font-serif text-3xl font-bold">Votre commande</h1><p className="mt-4">Votre panier est vide.</p><Link to="/carte" className="btn-or mt-6 inline-flex">Voir la carte <span><ArrowRight className="w-4 h-4" /></span></Link></div>;
+  if (!safeLines.length) return <div className="wrap py-10"><h1 className="font-serif text-3xl font-bold">Votre commande</h1><p className="mt-4">Votre panier est vide.</p><Link to="/carte" className="btn-or mt-6 inline-flex">Voir la carte <span><ArrowRight className="w-4 h-4" /></span></Link></div>;
 
   return (
     <div className="min-h-screen bg-creme pb-20"><div className="wrap py-8">
@@ -47,13 +49,13 @@ export function CheckoutPage() {
       <h1 className="font-serif text-4xl font-bold mt-3 mb-8">Votre commande</h1>
       <div className="grid lg:grid-cols-2 gap-6 items-start">
         <div className="bg-white border border-black/5 rounded-3xl p-6 shadow-sm">
-          {cart.lines.map(l => (
-            <div key={l.dish.id} className="flex items-center gap-3 py-3 border-b border-black/5">
-              <img src={img(l.dish.imageUrl,160)} alt="" className="w-14 h-14 rounded-xl object-cover fond-img" />
-              <span className="flex-1 text-sm">{l.dish.name}<br/><b>{fcfa(l.dish.priceCfa * l.quantity)}</b></span>
-              <button onClick={()=>cart.setQty(l.dish.id, l.quantity-1)} aria-label="Retirer" className="grid place-items-center w-8 h-8 rounded-full border"><Minus className="w-4 h-4" /></button>
-              <span className="w-4 text-center">{l.quantity}</span>
-              <button onClick={()=>cart.setQty(l.dish.id, l.quantity+1)} aria-label="Ajouter" className="grid place-items-center w-8 h-8 rounded-full border"><Plus className="w-4 h-4" /></button>
+          {safeLines.map(l => (
+            <div key={l?.dish?.id} className="flex items-center gap-3 py-3 border-b border-black/5">
+              <img src={img(l?.dish?.imageUrl,160)} alt="" className="w-14 h-14 rounded-xl object-cover fond-img" />
+              <span className="flex-1 text-sm">{l?.dish?.name || ''}<br/><b>{fcfa((Number(l?.dish?.priceCfa)||0) * (Number(l?.quantity)||0))}</b></span>
+              <button onClick={()=>cart.setQty(l.dish.id, (Number(l?.quantity)||0)-1)} aria-label="Retirer" className="grid place-items-center w-8 h-8 rounded-full border"><Minus className="w-4 h-4" /></button>
+              <span className="w-4 text-center">{Number(l?.quantity)||0}</span>
+              <button onClick={()=>cart.setQty(l.dish.id, (Number(l?.quantity)||0)+1)} aria-label="Ajouter" className="grid place-items-center w-8 h-8 rounded-full border"><Plus className="w-4 h-4" /></button>
             </div>
           ))}
           <p className="text-sm mt-4">Sous-total : {fcfa(cart.subtotal)}<br/>Remise week-end : −{fcfa(discount)}<br/>{mode==='DELIVERY' ? `Livraison : ${fcfa(deliveryFee)}` : mode==='DINE_IN' ? 'Sur place : à table' : 'À emporter : service à table'}</p>

@@ -22,8 +22,9 @@ export function AdminDishesPage() {
   const load = async () => {
     try {
       const [d,c] = await Promise.all([adminApi.dishes(), adminApi.categories()]);
-      setItems(d); setCats(c);
-      setForm((f:any)=> ({ ...f, categoryId: f.categoryId || c[0]?.id || '' }));
+      const safeD = Array.isArray(d)?d:[]; const safeC = Array.isArray(c)?c:[];
+      setItems(safeD); setCats(safeC);
+      setForm((f:any)=> ({ ...f, categoryId: f.categoryId || safeC[0]?.id || '' }));
     } catch { setMsg('Impossible de charger les plats.'); }
     finally { setLoading(false); }
   };
@@ -60,11 +61,13 @@ export function AdminDishesPage() {
     try { await adminApi.deleteDish(p.id); flash('Plat supprimé.'); await load(); } catch (err:any) { setMsg(err?.response?.data?.message || 'Suppression impossible.'); }
   }
 
-  const shown = useMemo(() => items.filter(p => {
-    const matchQ = (p.name + ' ' + p.description + ' ' + (p.category?.name||'')).toLowerCase().includes(q.toLowerCase());
+  const safeItems = Array.isArray(items)?items:[];
+  const safeCats = Array.isArray(cats)?cats:[];
+  const shown = useMemo(() => safeItems.filter(p => {
+    const matchQ = ((p?.name||'') + ' ' + (p?.description||'') + ' ' + (p?.category?.name||'')).toLowerCase().includes(q.toLowerCase());
     const matchCat = cat === 'all' || p.categoryId === cat;
     return matchQ && matchCat;
-  }), [items, q, cat]);
+  }), [safeItems, q, cat]);
 
   if (loading) return <AdminLoading text="Chargement des plats…" />;
 
@@ -74,7 +77,7 @@ export function AdminDishesPage() {
         <div>
           <div className="surtitre">Carte du restaurant</div>
           <h2>Plats</h2>
-          <p style={{fontSize:12,color:'var(--gris)',marginTop:4}}>{items.length} plat{items.length>1?'s':''} au total · {cats.length} catégories</p>
+          <p style={{fontSize:12,color:'var(--gris)',marginTop:4}}>{safeItems.length} plat{safeItems.length>1?'s':''} au total · {safeCats.length} catégories</p>
         </div>
         <button className="btn btn-or" onClick={openNew}><Plus size={16}/>Nouveau plat</button>
       </div>
@@ -125,7 +128,7 @@ export function AdminDishesPage() {
           ))}
         </div>
 
-        {!shown.length && <div className="vide" style={{marginTop:8}}>{items.length ? 'Aucun plat ne correspond à votre recherche.' : 'Aucun plat. Cliquez sur « Nouveau plat » pour commencer.'}</div>}
+        {!shown.length && <div className="vide" style={{marginTop:8}}>{safeItems.length ? 'Aucun plat ne correspond à votre recherche.' : 'Aucun plat. Cliquez sur « Nouveau plat » pour commencer.'}</div>}
       </div>
 
       {open && (

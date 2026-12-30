@@ -9,7 +9,7 @@ export function AdminReviewsPage(){
   const [loading,setLoading]=useState(true);
   const [msg,setMsg]=useState('');
   const flash=(t:string)=>{ setMsg(t); };
-  const load=async()=>{ try { setItems(await adminApi.reviews()); } catch { setMsg('Impossible de charger les avis.'); } finally { setLoading(false); } };
+  const load=async()=>{ try { const d=await adminApi.reviews(); setItems(Array.isArray(d)?d:[]); } catch { setMsg('Impossible de charger les avis.'); } finally { setLoading(false); } };
   useEffect(()=>{load();},[]);
   async function remove(id:string){ if(!confirm('Supprimer cet avis ?')) return; try { await adminApi.deleteReview(id); flash('Avis supprimé.'); await load(); } catch(err:any){ setMsg(err?.response?.data?.message || 'Suppression impossible.'); } }
   if (loading) return <AdminLoading text="Chargement des avis…" />;

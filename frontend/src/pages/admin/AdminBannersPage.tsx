@@ -14,7 +14,7 @@ export function AdminBannersPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const flash=(t:string)=>{ setMsg(t); };
-  const load = async () => { try { setItems(await adminApi.banners()); } catch { setMsg('Impossible de charger les bannières.'); } finally { setLoading(false); } };
+  const load = async () => { try { const d=await adminApi.banners(); setItems(Array.isArray(d)?d:[]); } catch { setMsg('Impossible de charger les bannières.'); } finally { setLoading(false); } };
   useEffect(()=>{ load(); },[]);
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
