@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -29,13 +29,6 @@ function readCodes(): string[] {
     return Array.from(new Set(merged)).slice(0, 20);
   } catch { return []; }
 }
-function saveCodes(codes: string[]) {
-  try {
-    const clean = Array.from(new Set(codes.filter(Boolean))).slice(0, 20);
-    localStorage.setItem('saveurs_order_codes', JSON.stringify(clean));
-    if (clean[0]) localStorage.setItem('saveurs_last_order_code', clean[0]);
-  } catch {}
-}
 
 export function TrackPage() {
   const { code: codeParam = '' } = useParams();
@@ -49,9 +42,6 @@ export function TrackPage() {
   const [loading, setLoading] = useState(!!initialCode);
   const [driverLoc, setDriverLoc] = useState<{lat:number;lng:number}|null>(null);
   const [driverPath, setDriverPath] = useState<{lat:number;lng:number}[]>([]);
-  const [phone, setPhone] = useState(() => { try { return localStorage.getItem('saveurs_last_phone') || ''; } catch { return ''; } });
-  const [phoneBusy, setPhoneBusy] = useState(false);
-  const [phoneMsg, setPhoneMsg] = useState('');
 
   useEffect(()=>{ setCodes(readCodes()); },[codeParam]);
   useEffect(()=>{ const next = codeParam || readCodes()[0] || ''; setCode(next); setErr(''); setOrder(null); setLoading(!!next); },[codeParam]);
@@ -82,25 +72,6 @@ export function TrackPage() {
     return ()=>{alive=false;clearInterval(t);clearInterval(t2)};
   },[code]);
 
-  async function lookupPhone(e: React.FormEvent) {
-    e.preventDefault();
-    const p = phone.trim();
-    if (!p) return;
-    setPhoneBusy(true); setPhoneMsg('');
-    try {
-      const items = await publicApi.track(p);
-      const list = Array.isArray(items) ? items : [];
-      if (!list.length) { setPhoneMsg('Aucune commande trouvée pour ce numéro.'); return; }
-      try { localStorage.setItem('saveurs_last_phone', p); } catch {}
-      const merged = Array.from(new Set([...list.map(o=>o.publicCode), ...readCodes()])).slice(0, 20);
-      saveCodes(merged);
-      setCodes(merged);
-      setOrders(list);
-      const first = list[0]?.publicCode;
-      if (first) nav(`/suivi/${encodeURIComponent(first)}`);
-    } catch { setPhoneMsg('Impossible de récupérer les commandes.'); }
-    finally { setPhoneBusy(false); }
-  }
 
   const selectCode = (c: string) => { nav(`/suivi/${encodeURIComponent(c)}`); };
 
@@ -128,14 +99,6 @@ export function TrackPage() {
         })}
         {!orders.length && !codes.length && <p className="text-sm text-neutral-500">Aucune commande enregistrée sur cet appareil.</p>}
       </div>
-      <form onSubmit={lookupPhone} className="mt-4 pt-4 border-t border-black/10">
-        <label className="text-xs font-semibold text-neutral-600">Retrouver mes commandes par téléphone</label>
-        <div className="flex gap-2 mt-2">
-          <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Ex: 97000000" className="flex-1 min-w-0 border border-black/10 rounded-full px-4 py-2.5 text-sm" />
-          <button disabled={phoneBusy} className="inline-flex items-center gap-2 rounded-full bg-[#141311] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-60"><Search className="w-4 h-4" />{phoneBusy?'...':'Voir'}</button>
-        </div>
-        {phoneMsg && <p className="text-xs text-neutral-500 mt-2">{phoneMsg}</p>}
-      </form>
     </div>
   );
 
@@ -147,7 +110,7 @@ export function TrackPage() {
       <div className="mt-6 grid lg:grid-cols-[380px_1fr] gap-6 items-start">
         <OrdersList />
         <div className="bg-white border border-black/5 rounded-3xl p-6 shadow-sm">
-          <p className="text-neutral-600">Sélectionnez une commande ou entrez votre numéro de téléphone pour afficher son suivi.</p>
+          <p className="text-neutral-600">Sélectionnez une commande pour afficher son suivi.</p>
           <div className="mt-6 flex gap-3 flex-wrap">
             <Link to="/carte" className="btn-or inline-flex">Voir la carte <span><ArrowRight className="w-4 h-4" /></span></Link>
             <Link to="/" className="inline-flex items-center gap-2 rounded-full border border-black/10 px-5 py-3 font-semibold text-sm hover:border-black/30">Retour à l’accueil</Link>
@@ -161,7 +124,7 @@ export function TrackPage() {
     <div className="min-h-screen bg-creme pb-20"><div className="wrap py-8 max-w-5xl">
       <p className="text-xs font-bold tracking-[.2em] uppercase text-neutral-500">Suivi de commande</p>
       <h1 className="font-serif text-4xl font-bold mt-2">Commande introuvable</h1>
-      <p className="text-neutral-500 mt-2">Nous n’avons pas trouvé cette commande. Sélectionnez une autre commande ou recherchez par téléphone.</p>
+      <p className="text-neutral-500 mt-2">Nous n’avons pas trouvé cette commande. Sélectionnez une autre commande.</p>
       <div className="mt-6 grid lg:grid-cols-[380px_1fr] gap-6 items-start">
         <OrdersList />
         <div className="bg-white border border-black/5 rounded-3xl p-6 shadow-sm">
