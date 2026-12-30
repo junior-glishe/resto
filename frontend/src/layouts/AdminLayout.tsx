@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, ReceiptText, UtensilsCrossed, Images, Settings, LogOut, Tags, CalendarDays, Star, Sprout, ExternalLink, RefreshCw, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, ReceiptText, UtensilsCrossed, Images, Settings, LogOut, Tags, CalendarDays, Star, Sprout, ExternalLink, RefreshCw, BarChart3, Truck } from 'lucide-react';
 import { adminApi } from '../services/api';
 import '../admin.css';
 
@@ -8,6 +8,7 @@ const nav = [
   { to: '/resto-admin', end: true, label: 'Tableau de bord', icon: LayoutDashboard },
   { to: '/resto-admin/statistiques', label: 'Statistiques', icon: BarChart3 },
   { to: '/resto-admin/commandes', label: 'Commandes', icon: ReceiptText },
+  { to: '/resto-admin/livreurs', label: 'Livreurs', icon: Truck },
   { to: '/resto-admin/plats', label: 'Carte / Plats', icon: UtensilsCrossed },
   { to: '/resto-admin/categories', label: 'Catégories', icon: Tags },
   { to: '/resto-admin/reservations', label: 'Réservations', icon: CalendarDays },
@@ -23,7 +24,11 @@ export function AdminLayout() {
   useEffect(() => {
     let alive = true;
     adminApi.me()
-      .then(d => { if (alive) setUser(d.user); })
+      .then(d => {
+        if (!alive) return;
+        if (d?.user?.role !== 'ADMIN') { navigate('/resto-admin/connexion', { replace: true }); return; }
+        setUser(d.user);
+      })
       .catch(() => { if (alive) navigate('/resto-admin/connexion', { replace: true }); })
       .finally(() => { if (alive) setChecking(false); });
     return () => { alive = false; };

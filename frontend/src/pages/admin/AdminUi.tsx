@@ -14,7 +14,7 @@ export function AdminLoading({ text = 'Chargement…' }: { text?: string }) {
 
 export function AdminModal({ message, onClose }: { message: string; onClose: () => void }) {
   if (!message) return null;
-  const ok = /ajout|modif|enregistr|supprim|confirm|refus|valid|annul|envoy|chang|étape/i.test(message);
+  const ok = /ajout|cré|modif|enregistr|supprim|confirm|refus|valid|annul|envoy|chang|étape|assign|retir/i.test(message);
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(20,19,17,.45)',backdropFilter:'blur(4px)',display:'grid',placeItems:'center',zIndex:80,padding:20}} onClick={e=>{if(e.target===e.currentTarget) onClose();}}>
       <div style={{width:'min(92vw,420px)',background:'#fff',borderRadius:20,border:'1px solid var(--bord)',boxShadow:'var(--ombre-forte)',overflow:'hidden'}}>

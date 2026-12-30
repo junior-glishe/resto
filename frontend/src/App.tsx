@@ -1,7 +1,8 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CartProvider } from './contexts/CartContext';
 import { HomePage } from './pages/HomePage';
+import { SplashScreen } from './components/SplashScreen';
 
 const MenuPage = lazy(() => import('./pages/MenuPage').then(m => ({ default: m.MenuPage })));
 const DishPage = lazy(() => import('./pages/DishPage').then(m => ({ default: m.DishPage })));
@@ -19,6 +20,9 @@ const AdminStatsPage = lazy(() => import('./pages/admin/AdminStatsPage').then(m 
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage').then(m => ({ default: m.AdminCategoriesPage })));
 const AdminReservationsPage = lazy(() => import('./pages/admin/AdminReservationsPage').then(m => ({ default: m.AdminReservationsPage })));
 const AdminReviewsPage = lazy(() => import('./pages/admin/AdminReviewsPage').then(m => ({ default: m.AdminReviewsPage })));
+const AdminDeliveryPage = lazy(() => import('./pages/admin/AdminDeliveryPage').then(m => ({ default: m.AdminDeliveryPage })));
+const DeliveryLoginPage = lazy(() => import('./pages/delivery/DeliveryLoginPage').then(m => ({ default: m.DeliveryLoginPage })));
+const DeliveryPage = lazy(() => import('./pages/delivery/DeliveryPage').then(m => ({ default: m.DeliveryPage })));
 
 function Loading() {
   return <div style={{minHeight:'50vh',display:'grid',placeItems:'center'}}><div style={{width:36,height:36,border:'3px solid #eee6c8',borderTopColor:'#d4a017',borderRadius:'50%',animation:'sa-spin .8s linear infinite'}} /><style>{`@keyframes sa-spin{to{transform:rotate(360deg)}}`}</style></div>;
@@ -30,9 +34,18 @@ function ScrollToTop() {
   return null;
 }
 
-export function App() {
+function AppRoutes() {
+  const location = useLocation();
+  const isBackOffice = location.pathname.startsWith('/resto-admin') || location.pathname.startsWith('/livreur');
+  const [showSplash, setShowSplash] = useState(() => {
+    if (isBackOffice) return false;
+    try { return window.matchMedia('(max-width: 800px)').matches; } catch { return false; }
+  });
+  useEffect(() => { if (isBackOffice) setShowSplash(false); }, [isBackOffice]);
+  const doneSplash = () => setShowSplash(false);
   return (
-    <CartProvider>
+    <>
+      {showSplash && !isBackOffice && <SplashScreen onDone={doneSplash} />}
       <Suspense fallback={<Loading />}>
         <ScrollToTop />
         <Routes>
@@ -48,6 +61,7 @@ export function App() {
             <Route index element={<AdminDashboardPage />} />
             <Route path="statistiques" element={<AdminStatsPage />} />
             <Route path="commandes" element={<AdminOrdersPage />} />
+            <Route path="livreurs" element={<AdminDeliveryPage />} />
             <Route path="plats" element={<AdminDishesPage />} />
             <Route path="categories" element={<AdminCategoriesPage />} />
             <Route path="reservations" element={<AdminReservationsPage />} />
@@ -55,9 +69,19 @@ export function App() {
             <Route path="bannieres" element={<AdminBannersPage />} />
             <Route path="parametres" element={<AdminSettingsPage />} />
           </Route>
+          <Route path="/livreur/connexion" element={<DeliveryLoginPage />} />
+          <Route path="/livreur" element={<DeliveryPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <CartProvider>
+      <AppRoutes />
     </CartProvider>
   );
 }

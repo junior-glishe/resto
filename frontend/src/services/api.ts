@@ -12,7 +12,9 @@ export type Review = { id: string; authorName: string; rating: number; comment: 
 export type Banner = { id: string; eyebrow: string; titleHtml: string; body: string; imageUrl: string; sortOrder: number; isActive: boolean };
 export type Settings = { id: string; promoPercent: number; deliveryFeeCfa: number; stepDurationMs: number };
 export type OrderItem = { id?: string; dishId?: string | null; dishName: string; unitPriceCfa: number; quantity: number; lineTotalCfa: number; imageUrl?: string | null };
-export type Order = { id: string; publicCode: string; mode: 'DELIVERY'|'PICKUP'|'DINE_IN'; status: string; address?: string|null; tableNumber?: string|null; note?: string|null; subtotalCfa:number; discountCfa:number; deliveryFeeCfa:number; totalCfa:number; placedAt:string; items:OrderItem[]; payments:{method:string;status:string}[]; customer:{fullName:string;phone:string}; statusEvents?:{toStatus:string;createdAt:string;note?:string|null}[] };
+export type DeliveryUser = { id:string; username:string; role:'DELIVERY'; isActive:boolean; createdAt?:string; lastLoginAt?:string|null };
+export type DeliveryLocation = { lat:number; lng:number; createdAt?:string };
+export type Order = { id: string; publicCode: string; mode: 'DELIVERY'|'PICKUP'|'DINE_IN'; status: string; address?: string|null; tableNumber?: string|null; note?: string|null; subtotalCfa:number; discountCfa:number; deliveryFeeCfa:number; totalCfa:number; placedAt:string; assignedToId?: string|null; assignedTo?: {id:string; username:string}|null; items:OrderItem[]; payments:{method:string;status:string}[]; customer:{fullName:string;phone:string}; statusEvents?:{toStatus:string;createdAt:string;note?:string|null}[]; deliveryLocations?: DeliveryLocation[] };
 export type Reservation = { id:string; publicCode:string; reservationAt:string; partySize:number; status:'PENDING'|'CONFIRMED'|'REFUSED'|'CANCELLED'; customer:{fullName:string;phone:string}; createdAt:string };
 
 export const publicApi = {
@@ -20,9 +22,20 @@ export const publicApi = {
   createOrder: (body: unknown) => api.post<{order: Order}>('/orders', body).then(r=>r.data.order),
   track: (phone: string) => api.get<{items: Order[]}>('/orders/track', { params: { phone } }).then(r=>r.data.items),
   getOrder: (code: string) => api.get<{order: Order}>(`/orders/code/${encodeURIComponent(code)}`).then(r=>r.data.order),
+  orderLocation: (code: string) => api.get<{location:DeliveryLocation|null; path:DeliveryLocation[]; status:string; address?:string|null}>(`/delivery/orders/code/${encodeURIComponent(code)}/location`).then(r=>r.data),
   createReservation: (body: unknown) => api.post('/reservations', body).then(r=>r.data.item),
   reviews: (dishId: string) => api.get<{items: Review[]; average: number; count: number}>('/reviews', { params: { dishId } }).then(r=>r.data),
   createReview: (body: unknown) => api.post('/reviews', body).then(r=>r.data.item),
+};
+
+export const deliveryApi = {
+  login: (body:{username:string;password:string}) => api.post('/auth/login', body).then(r=>r.data),
+  me: () => api.get('/auth/me').then(r=>r.data),
+  logout: () => api.post('/auth/logout'),
+  myOrders: () => api.get<{items:Order[]}>('/delivery/orders').then(r=>r.data.items),
+  myOrder: (id:string) => api.get<{order:Order}>(`/delivery/orders/${id}`).then(r=>r.data.order),
+  updateStatus: (id:string, status:'OUT_FOR_DELIVERY'|'COMPLETED') => api.patch(`/delivery/orders/${id}/status`, { status }).then(r=>r.data.order),
+  pushLocation: (id:string, lat:number, lng:number) => api.post(`/delivery/orders/${id}/location`, { lat, lng }).then(r=>r.data.item),
 };
 
 export const adminApi = {
@@ -34,7 +47,12 @@ export const adminApi = {
   dashboard: () => api.get('/admin/stats/dashboard').then(r=>r.data),
   orders: (params?:Record<string,string>) => api.get<{items:Order[]}>('/admin/orders', {params}).then(r=>r.data.items),
   updateOrderStatus: (id:string, body:{status:string;note?:string}) => api.patch(`/admin/orders/${id}/status`, body).then(r=>r.data.order),
+  assignOrder: (id:string, assignedToId:string|null) => api.patch(`/admin/delivery/orders/${id}/assign`, { assignedToId }).then(r=>r.data.order),
   deleteOrder: (id:string) => api.delete(`/admin/orders/${id}`),
+  deliveryUsers: () => api.get<{items:DeliveryUser[]}>('/admin/delivery/users').then(r=>r.data.items),
+  createDeliveryUser: (body:{username:string;password:string}) => api.post('/admin/delivery/users', body).then(r=>r.data.item),
+  toggleDeliveryUser: (id:string, isActive:boolean) => api.patch(`/admin/delivery/users/${id}`, { isActive }).then(r=>r.data.item),
+  updateDeliveryUser: (id:string, body:{username?:string;password?:string;isActive?:boolean}) => api.put(`/admin/delivery/users/${id}`, body).then(r=>r.data.item),
   dishes: () => api.get<{items:Dish[]}>('/admin/dishes').then(r=>r.data.items),
   createDish: (body:unknown) => api.post('/admin/dishes', body).then(r=>r.data.item),
   updateDish: (id:string, body:unknown) => api.put(`/admin/dishes/${id}`, body).then(r=>r.data.item),

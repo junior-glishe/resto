@@ -4,6 +4,7 @@ import { fcfa } from '../../utils/format';
 import type { Order } from '../../services/api';
 import { ReceiptText, ArrowRight, X, Check, Trash2 } from 'lucide-react';
 import { AdminLoading, AdminModal } from './AdminUi';
+import type { DeliveryUser } from '../../services/api';
 
 const label: Record<string,string> = { RECEIVED:'Reçue', CONFIRMED:'Validée', PREPARING:'En préparation', OUT_FOR_DELIVERY:'En livraison', READY:'Prête', COMPLETED:'Terminée', CANCELLED:'Annulée' };
 const badge: Record<string,string> = { RECEIVED:'b-attente', CONFIRMED:'b-validee', PREPARING:'b-preparation', OUT_FOR_DELIVERY:'b-livraison', READY:'b-livraison', COMPLETED:'b-terminee', CANCELLED:'b-annulee' };
@@ -18,8 +19,18 @@ export function AdminOrdersPage() {
   const [msg, setMsg] = useState('');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [drivers, setDrivers] = useState<DeliveryUser[]>([]);
   const flash=(t:string)=>{ setMsg(t); };
-  const load = async () => { try { const d = await adminApi.orders(); const safe = Array.isArray(d) ? d : []; setItems(safe); setSel(cur => cur ? (safe.find((x:any)=>x.id===cur.id) ?? cur) : cur); } catch { setMsg('Impossible de charger les commandes.'); } finally { setLoading(false); } };
+  const load = async () => {
+    try {
+      const [d, du] = await Promise.all([adminApi.orders(), adminApi.deliveryUsers().catch(()=>[])]);
+      const safe = Array.isArray(d) ? d : [];
+      setItems(safe);
+      setDrivers(Array.isArray(du) ? du : []);
+      setSel(cur => cur ? (safe.find((x:any)=>x.id===cur.id) ?? cur) : cur);
+    } catch { setMsg('Impossible de charger les commandes.'); }
+    finally { setLoading(false); }
+  };
   useEffect(()=>{ load(); },[]);
   async function setStatus(o: Order, status: string) { const k=o.id+':'+status; setBusyKey(k); try { await adminApi.updateOrderStatus(o.id,{status}); flash(`Commande ${o.publicCode} : étape "${label[status]||status}" validée.`); await load(); } catch (e:any) { setMsg(e?.response?.data?.message || 'Mise à jour impossible.'); } finally { setBusyKey(null); } }
   async function cancel(o: Order) { if(!confirm('Annuler cette commande ?')) return; try { await adminApi.updateOrderStatus(o.id,{status:'CANCELLED'}); flash(`Commande ${o.publicCode} annulée.`); await load(); setSel(null); } catch (e:any) { setMsg(e?.response?.data?.message || 'Annulation impossible.'); } }
@@ -86,6 +97,18 @@ export function AdminOrdersPage() {
               {sel.status==='CANCELLED' && <div style={{padding:'10px 12px',border:'1px solid #f2caca',borderRadius:12,background:'#fff6f6',color:'#b42318',fontWeight:600}}>Commande annulée</div>}
             </div>
             <div style={{display:'flex',flexDirection:'column',gap:9}}>{(Array.isArray(sel.items)?sel.items:[]).map((it:any,i:number)=><div key={i} style={{display:'flex',justifyContent:'space-between',borderBottom:'1px dashed var(--bord)',paddingBottom:9,fontSize:13}}><span>{it.quantity} × {it.dishName}</span><b>{fcfa(Number(it.lineTotalCfa)||0)}</b></div>)}</div>
+            {sel.mode==='DELIVERY' && <div style={{marginTop:16}}>
+              <div style={{fontSize:12,fontWeight:700,marginBottom:8}}>Livreur assigné</div>
+              <select value={sel.assignedToId || ''} onChange={async (e)=>{
+                const val = e.target.value || null;
+                try { await adminApi.assignOrder(sel.id, val); flash(val ? 'Livreur assigné.' : 'Livreur retiré.'); await load(); }
+                catch(err:any){ setMsg(err?.response?.data?.message || 'Assignation impossible.'); }
+              }} style={{width:'100%',border:'1px solid var(--bord)',background:'var(--papier)',borderRadius:12,padding:'10px 12px',fontSize:13}}>
+                <option value="">— Aucun livreur —</option>
+                {drivers.filter(d=>d.isActive).map(d=> <option key={d.id} value={d.id}>{d.username}</option>)}
+              </select>
+              <div style={{fontSize:11,color:'var(--gris)',marginTop:6}}>Le livreur verra cette commande dans son espace `/livreur`.</div>
+            </div>}
             <div style={{fontFamily:'"Source Serif 4",Georgia,serif',fontSize:24,fontWeight:700,textAlign:'right',margin:'14px 0'}}>{fcfa(Number(sel.totalCfa)||0)}</div>
             <div style={{background:'var(--creme)',border:'1px solid var(--bord)',borderRadius:14,padding:'15px 16px',fontSize:12,lineHeight:1.9,color:'var(--gris)'}}><b style={{color:'var(--encre)'}}>{sel?.customer?.fullName || ''}</b> · {(sel.mode==='DINE_IN'||sel.mode==='PICKUP')?`Table ${sel.tableNumber||'-'}`:(sel?.customer?.phone||'')}<br/>{sel.mode==='DELIVERY'?sel.address:sel.mode==='DINE_IN'?'Sur place':'À emporter'}<br/>Paiement : {sel?.payments?.[0]?.method==='MOBILE_MONEY'?'Mobile Money':'Espèces'}<br/>{sel.placedAt ? new Date(sel.placedAt).toLocaleString('fr-FR') : ''}{sel.note?<><br/>Note : {sel.note}</>:null}</div>
           </div>

@@ -10,6 +10,7 @@ datasource db {
 enum UserRole {
   ADMIN
   STAFF
+  DELIVERY
 }
 
 enum OrderMode {
@@ -57,9 +58,11 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sessions     Session[]
-  statusEvents OrderStatusEvent[] @relation("StatusChangedBy")
-  auditLogs    AuditLog[]
+  sessions          Session[]
+  statusEvents      OrderStatusEvent[] @relation("StatusChangedBy")
+  auditLogs         AuditLog[]
+  assignedOrders    Order[]            @relation("AssignedOrders")
+  deliveryLocations DeliveryLocation[]
 
   @@map("users")
 }
@@ -160,30 +163,34 @@ model Customer {
 }
 
 model Order {
-  id            String      @id @default(uuid()) @db.Uuid
-  publicCode    String      @unique @map("public_code") @db.VarChar(20)
-  customerId    String      @map("customer_id") @db.Uuid
-  mode          OrderMode
-  status        OrderStatus @default(RECEIVED)
-  address       String?
-  tableNumber   String?     @map("table_number") @db.VarChar(20)
-  note          String?
-  subtotalCfa   Int         @map("subtotal_cfa")
-  discountCfa   Int         @default(0) @map("discount_cfa")
-  deliveryFeeCfa Int        @default(0) @map("delivery_fee_cfa")
-  totalCfa      Int         @map("total_cfa")
-  placedAt      DateTime    @default(now()) @map("placed_at") @db.Timestamptz(6)
-  cancelledAt   DateTime?   @map("cancelled_at") @db.Timestamptz(6)
-  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String      @id @default(uuid()) @db.Uuid
+  publicCode     String      @unique @map("public_code") @db.VarChar(20)
+  customerId     String      @map("customer_id") @db.Uuid
+  mode           OrderMode
+  status         OrderStatus @default(RECEIVED)
+  address        String?
+  tableNumber    String?     @map("table_number") @db.VarChar(20)
+  note           String?
+  subtotalCfa    Int         @map("subtotal_cfa")
+  discountCfa    Int         @default(0) @map("discount_cfa")
+  deliveryFeeCfa Int         @default(0) @map("delivery_fee_cfa")
+  totalCfa       Int         @map("total_cfa")
+  assignedToId   String?     @map("assigned_to_id") @db.Uuid
+  placedAt       DateTime    @default(now()) @map("placed_at") @db.Timestamptz(6)
+  cancelledAt    DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  customer     Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  items        OrderItem[]
-  payments     Payment[]
-  statusEvents OrderStatusEvent[]
+  customer          Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  assignedTo        User?              @relation("AssignedOrders", fields: [assignedToId], references: [id], onDelete: SetNull)
+  items             OrderItem[]
+  payments          Payment[]
+  statusEvents      OrderStatusEvent[]
+  deliveryLocations DeliveryLocation[]
 
   @@index([customerId, placedAt(sort: Desc)])
   @@index([status, placedAt(sort: Desc)])
+  @@index([assignedToId, status])
   @@map("orders")
 }
 
@@ -270,6 +277,21 @@ model Review {
 
   @@index([dishId, createdAt(sort: Desc)])
   @@map("reviews")
+}
+
+model DeliveryLocation {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt(sort: Desc)])
+  @@map("delivery_locations")
 }
 
 model AuditLog {

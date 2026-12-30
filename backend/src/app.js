@@ -11,6 +11,7 @@ import { orderRoutes, adminOrderRoutes } from './routes/orderRoutes.js';
 import { reservationRoutes, adminReservationRoutes } from './routes/reservationRoutes.js';
 import { reviewRoutes, adminReviewRoutes } from './routes/reviewRoutes.js';
 import { adminStatsRoutes } from './routes/statsRoutes.js';
+import { adminDeliveryRoutes, deliveryRoutes } from './routes/deliveryRoutes.js';
 
 export const app = express();
 
@@ -20,7 +21,10 @@ app.use(helmet({
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
-      "img-src": ["'self'", "data:", "https://commons.wikimedia.org", "https://upload.wikimedia.org", "https://i.pinimg.com"],
+      "img-src": ["'self'", "data:", "blob:", "https://commons.wikimedia.org", "https://upload.wikimedia.org", "https://i.pinimg.com", "https://*.tile.openstreetmap.org", "https://tile.openstreetmap.org", "https://unpkg.com"],
+      "script-src": ["'self'"],
+      "style-src": ["'self'", "https:", "'unsafe-inline'"],
+      "connect-src": ["'self'", "https://*.tile.openstreetmap.org", "https://tile.openstreetmap.org"],
     },
   },
 }));
@@ -60,6 +64,8 @@ app.use('/api/admin', adminCatalogRoutes);
 app.use('/api/admin/reservations', adminReservationRoutes);
 app.use('/api/admin/reviews', adminReviewRoutes);
 app.use('/api/admin/stats', adminStatsRoutes);
+app.use('/api/admin/delivery', adminDeliveryRoutes);
+app.use('/api/delivery', deliveryRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

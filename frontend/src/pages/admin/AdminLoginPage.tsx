@@ -13,7 +13,11 @@ export function AdminLoginPage() {
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setBusy(true);
-    try { await adminApi.login({ username, password }); nav('/resto-admin'); }
+    try {
+      const r = await adminApi.login({ username, password });
+      if (r?.user?.role === 'DELIVERY') { nav('/livreur'); return; }
+      nav('/resto-admin');
+    }
     catch (e:any) { setErr(e?.response?.data?.message || 'Identifiant ou mot de passe incorrect.'); }
     finally { setBusy(false); }
   }

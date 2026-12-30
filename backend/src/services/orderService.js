@@ -67,7 +67,7 @@ export async function listOrders({ status, q } = {}) {
       ...(status ? { status } : {}),
       ...(q ? { OR: [{ publicCode: { contains: q, mode: 'insensitive' } }, { customer: { fullName: { contains: q, mode: 'insensitive' } } }, { customer: { phone: { contains: q, mode: 'insensitive' } } }] } : {}),
     },
-    include: { customer: true, items: true, payments: true },
+    include: { customer: true, items: true, payments: true, assignedTo: { select: { id: true, username: true } } },
     orderBy: { placedAt: 'desc' },
   });
 }

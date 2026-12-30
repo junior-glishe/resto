@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { publicApi, type Order } from '../services/api';
 import { fcfa } from '../utils/format';
+
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
 
 const labels: Record<string,string> = { RECEIVED:'Commande reçue', CONFIRMED:'Commande validée', PREPARING:'En préparation', OUT_FOR_DELIVERY:'En livraison', READY:'Prête à retirer', COMPLETED:'Terminée', CANCELLED:'Annulée' };
 const flow = ['RECEIVED','CONFIRMED','PREPARING','OUT_FOR_DELIVERY','READY','COMPLETED'];
@@ -18,15 +28,19 @@ export function TrackPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(!!initialCode);
+  const [driverLoc, setDriverLoc] = useState<{lat:number;lng:number}|null>(null);
+  const [driverPath, setDriverPath] = useState<{lat:number;lng:number}[]>([]);
   useEffect(()=>{ const next = codeParam || saved; setCode(next); setErr(''); setOrder(null); setLoading(!!next); },[codeParam, saved]);
   useEffect(()=>{
     if (!code) return;
     let alive=true;
     setLoading(true);
     const load=()=>publicApi.getOrder(code).then(o=>{ if(!alive) return; setOrder(o ?? null); if(!o) setErr('Commande introuvable.'); }).catch(()=>{ if(alive) setErr('Commande introuvable.'); }).finally(()=>{ if(alive) setLoading(false); });
-    load();
+    const loadLoc=()=>publicApi.orderLocation(code).then(d=>{ if(!alive) return; setDriverLoc(d?.location ? {lat:d.location.lat,lng:d.location.lng} : null); setDriverPath(Array.isArray(d?.path)?d.path.map((p:any)=>({lat:Number(p.lat),lng:Number(p.lng)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)):[]); }).catch(()=>{});
+    load(); loadLoc();
     const t=setInterval(load, 5000);
-    return ()=>{alive=false;clearInterval(t)};
+    const t2=setInterval(loadLoc, 8000);
+    return ()=>{alive=false;clearInterval(t);clearInterval(t2)};
   },[code]);
 
 
@@ -73,7 +87,7 @@ export function TrackPage() {
         <h2 className="font-serif text-2xl font-bold mb-4">Détails de la commande</h2>
         <div className="grid sm:grid-cols-2 gap-3 text-sm mb-5">
           <div className="bg-[#fbf8f2] border border-black/5 rounded-2xl p-4"><div className="text-neutral-500 text-xs uppercase tracking-wide">Client</div><div className="font-semibold mt-1">{o.customer?.fullName || ''}</div><div className="text-neutral-600 mt-1">{(o.mode==='DINE_IN' || o.mode==='PICKUP') ? `Table ${o.tableNumber || '-'}` : (o.customer?.phone || '')}</div></div>
-          <div className="bg-[#fbf8f2] border border-black/5 rounded-2xl p-4"><div className="text-neutral-500 text-xs uppercase tracking-wide">Réception</div><div className="font-semibold mt-1">{modeLabel(o.mode)}</div><div className="text-neutral-600 mt-1 whitespace-pre-line">{o.mode==='DELIVERY' ? (o.address || 'Adresse non renseignée') : (o.mode==='DINE_IN' ? 'Service sur place' : 'À récupérer sur place')}{o.mode==='DELIVERY' && o.address?.match(/https?:\/\/[^\s]+/) ? <><br/><a className="text-vert font-semibold underline" href={o.address.match(/https?:\/\/[^\s]+/)?.[0]} target="_blank" rel="noreferrer">Ouvrir la position</a></> : null}</div></div>
+          <div className="bg-[#fbf8f2] border border-black/5 rounded-2xl p-4"><div className="text-neutral-500 text-xs uppercase tracking-wide">Réception</div><div className="font-semibold mt-1">{modeLabel(o.mode)}</div><div className="text-neutral-600 mt-1 whitespace-pre-line">{o.mode==='DELIVERY' ? ((o.address||'').replace(/\n?Position:\s*https?:\/\/\S+/g,'').trim() || 'Adresse non renseignée') : (o.mode==='DINE_IN' ? 'Service sur place' : 'À récupérer sur place')}</div></div>
           <div className="bg-[#fbf8f2] border border-black/5 rounded-2xl p-4"><div className="text-neutral-500 text-xs uppercase tracking-wide">Paiement</div><div className="font-semibold mt-1">{payLabel(payment?.method)}</div><div className="text-neutral-600 mt-1">{payStatus(payment?.status)}</div></div>
           <div className="bg-[#fbf8f2] border border-black/5 rounded-2xl p-4"><div className="text-neutral-500 text-xs uppercase tracking-wide">Code de suivi</div><div className="font-semibold mt-1">{o.publicCode}</div><div className="text-neutral-600 mt-1">{o.placedAt ? new Date(o.placedAt).toLocaleString('fr-FR') : ''}</div></div>
         </div>
@@ -101,6 +115,24 @@ export function TrackPage() {
 
         {o.note ? <div className="mt-4 p-4 rounded-2xl bg-[#fbf8f2] border border-black/5 text-sm"><span className="font-semibold">Note :</span> {o.note}</div> : null}
       </div>
+
+      {o.mode === 'DELIVERY' && o.status === 'OUT_FOR_DELIVERY' && (
+        <div className="bg-white border border-black/5 rounded-3xl p-6 mt-6 shadow-sm">
+          <h2 className="font-serif text-2xl font-bold mb-2">Position du livreur</h2>
+          <p className="text-sm text-neutral-500 mb-4">{driverLoc ? 'Position en temps réel du livreur (mise à jour automatique).' : 'Le livreur n’a pas encore partagé sa position.'}</p>
+          <div className="rounded-2xl overflow-hidden border border-black/10 bg-[#f6f3ea]" style={{height:320}}>
+            {driverLoc ? (
+              <MapContainer center={[driverLoc.lat, driverLoc.lng]} zoom={15} style={{height:'100%',width:'100%'}}>
+                <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                {driverPath.length > 1 && <Polyline positions={driverPath.map(p => [p.lat, p.lng])} />}
+                <Marker position={[driverLoc.lat, driverLoc.lng]}><Popup>Position du livreur</Popup></Marker>
+              </MapContainer>
+            ) : (
+              <div className="h-full grid place-items-center text-sm text-neutral-500 p-6 text-center">En attente de la position du livreur…</div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mt-6 flex gap-3 flex-wrap">
         <Link to="/" className="btn-or inline-flex">Retour à l’accueil <span><ArrowRight className="w-4 h-4" /></span></Link>
