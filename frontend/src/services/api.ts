@@ -8,10 +8,11 @@ export const api = axios.create({
 
 export type Category = { id: string; name: string; imageUrl?: string | null; sortOrder: number; isSystem: boolean };
 export type Dish = { id: string; categoryId: string; name: string; description: string; priceCfa: number; tag?: string | null; ratingLabel?: string | null; imageUrl?: string | null; isActive: boolean; category?: Category; reviews?: { rating: number }[] };
+export type Review = { id: string; authorName: string; rating: number; comment: string; createdAt: string };
 export type Banner = { id: string; eyebrow: string; titleHtml: string; body: string; imageUrl: string; sortOrder: number; isActive: boolean };
 export type Settings = { id: string; promoPercent: number; deliveryFeeCfa: number; stepDurationMs: number };
 export type OrderItem = { id?: string; dishId?: string | null; dishName: string; unitPriceCfa: number; quantity: number; lineTotalCfa: number; imageUrl?: string | null };
-export type Order = { id: string; publicCode: string; mode: 'DELIVERY'|'PICKUP'; status: string; address?: string|null; note?: string|null; subtotalCfa:number; discountCfa:number; deliveryFeeCfa:number; totalCfa:number; placedAt:string; items:OrderItem[]; payments:{method:string;status:string}[]; customer:{fullName:string;phone:string}; statusEvents?:{toStatus:string;createdAt:string;note?:string|null}[] };
+export type Order = { id: string; publicCode: string; mode: 'DELIVERY'|'PICKUP'|'DINE_IN'; status: string; address?: string|null; tableNumber?: string|null; note?: string|null; subtotalCfa:number; discountCfa:number; deliveryFeeCfa:number; totalCfa:number; placedAt:string; items:OrderItem[]; payments:{method:string;status:string}[]; customer:{fullName:string;phone:string}; statusEvents?:{toStatus:string;createdAt:string;note?:string|null}[] };
 export type Reservation = { id:string; publicCode:string; reservationAt:string; partySize:number; status:'PENDING'|'CONFIRMED'|'REFUSED'|'CANCELLED'; customer:{fullName:string;phone:string}; createdAt:string };
 
 export const publicApi = {
@@ -20,6 +21,7 @@ export const publicApi = {
   track: (phone: string) => api.get<{items: Order[]}>('/orders/track', { params: { phone } }).then(r=>r.data.items),
   getOrder: (code: string) => api.get<{order: Order}>(`/orders/code/${encodeURIComponent(code)}`).then(r=>r.data.order),
   createReservation: (body: unknown) => api.post('/reservations', body).then(r=>r.data.item),
+  reviews: (dishId: string) => api.get<{items: Review[]; average: number; count: number}>('/reviews', { params: { dishId } }).then(r=>r.data),
   createReview: (body: unknown) => api.post('/reviews', body).then(r=>r.data.item),
 };
 
@@ -32,6 +34,7 @@ export const adminApi = {
   dashboard: () => api.get('/admin/stats/dashboard').then(r=>r.data),
   orders: (params?:Record<string,string>) => api.get<{items:Order[]}>('/admin/orders', {params}).then(r=>r.data.items),
   updateOrderStatus: (id:string, body:{status:string;note?:string}) => api.patch(`/admin/orders/${id}/status`, body).then(r=>r.data.order),
+  deleteOrder: (id:string) => api.delete(`/admin/orders/${id}`),
   dishes: () => api.get<{items:Dish[]}>('/admin/dishes').then(r=>r.data.items),
   createDish: (body:unknown) => api.post('/admin/dishes', body).then(r=>r.data.item),
   updateDish: (id:string, body:unknown) => api.put(`/admin/dishes/${id}`, body).then(r=>r.data.item),

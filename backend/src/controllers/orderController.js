@@ -25,3 +25,8 @@ export const updateStatus = asyncHandler(async (req, res) => {
   const order = await orders.updateOrderStatus(req.validated.params.id, { ...req.validated.body, actorId: req.user.id });
   res.json({ order });
 });
+
+export const remove = asyncHandler(async (req, res) => {
+  await orders.deleteOrder(req.validated.params.id);
+  res.status(204).end();
+});

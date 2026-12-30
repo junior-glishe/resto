@@ -45,7 +45,7 @@ export function AdminLoginPage() {
           <label className="champ"><label>Mot de passe</label><div style={{position:'relative'}}><Lock size={16} style={{position:'absolute',left:14,top:14,color:'#9a948a'}}/><input type={show?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Votre mot de passe" style={{paddingLeft:40,paddingRight:44}} required /><button type="button" onClick={()=>setShow(v=>!v)} aria-label="Afficher" style={{position:'absolute',right:10,top:10,border:0,background:'none',color:'#76716a',padding:6}}>{show?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
           {err && <div style={{background:'#fbf0f0',border:'1px solid #f0d2d2',color:'#a34242',borderRadius:12,padding:'12px 14px',fontSize:13,marginBottom:16}}>{err}</div>}
           <button disabled={busy} className="btn" style={{width:'100%',justifyContent:'center',padding:'14px 20px',background:'#141311'}}><LogIn size={16} color="#ffc400"/>{busy?'Connexion…':'Se connecter'}</button>
-          <p style={{marginTop:22,fontSize:11,color:'#8a847c',lineHeight:1.7}}>Accès protégé. Après connexion, vous pouvez changer le mot de passe dans Paramètres.</p>
+
         </form>
       </div>
     </div>

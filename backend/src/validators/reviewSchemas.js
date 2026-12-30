@@ -8,4 +8,9 @@ export const createReviewSchema = z.object({
   }),
   params: z.object({}), query: z.object({}),
 });
+export const listReviewsSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({}),
+  query: z.object({ dishId: z.string().uuid() }),
+});
 export const reviewIdSchema = z.object({ params: z.object({ id: z.string().uuid() }), body: z.object({}).optional(), query: z.object({}).optional() });

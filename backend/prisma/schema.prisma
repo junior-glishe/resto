@@ -15,6 +15,7 @@ enum UserRole {
 enum OrderMode {
   DELIVERY
   PICKUP
+  DINE_IN
 }
 
 enum OrderStatus {
@@ -165,6 +166,7 @@ model Order {
   mode          OrderMode
   status        OrderStatus @default(RECEIVED)
   address       String?
+  tableNumber   String?     @map("table_number") @db.VarChar(20)
   note          String?
   subtotalCfa   Int         @map("subtotal_cfa")
   discountCfa   Int         @default(0) @map("discount_cfa")

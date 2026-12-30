@@ -9,6 +9,11 @@
 .admin-root a{color:inherit;text-decoration:none}
 .admin-root button,.admin-root input,.admin-root select,.admin-root textarea{font:inherit;color:inherit}
 .admin-root button{cursor:pointer}
+.admin-root .btn{color:var(--blanc)}
+.admin-root .btn-or{color:var(--noir)}
+.admin-root .btn-fantome{color:var(--encre);background:transparent}
+.admin-root .btn-danger{color:var(--rouge);background:transparent}
+.admin-root .btn-danger:hover{color:#fff;background:var(--rouge)}
 .admin-root h1,.admin-root h2,.admin-root h3,.admin-root h4{font-family:"Source Serif 4",Georgia,serif;font-weight:700;letter-spacing:-.02em;line-height:1.12}
 .admin-root .script{font-family:Parisienne,cursive;font-weight:400;color:var(--accent);line-height:1}
 .admin-root .surtitre{font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gris-clair)}

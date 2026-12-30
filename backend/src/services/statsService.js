@@ -20,6 +20,18 @@ export async function getDashboard() {
     acc[k].quantity += it.quantity; acc[k].revenue += it.lineTotalCfa; return acc;
   }, {})).sort((a,b)=>b.quantity-a.quantity).slice(0,6);
 
+  const days = Array.from({length:7}, (_,i) => {
+    const d = new Date(todayStart); d.setDate(d.getDate() - (6-i));
+    const next = new Date(d); next.setDate(next.getDate()+1);
+    const dayOrders = active.filter(o => o.placedAt >= d && o.placedAt < next);
+    return {
+      date: d.toISOString().slice(0,10),
+      label: d.toLocaleDateString('fr-FR',{weekday:'short', day:'2-digit'}),
+      revenueCfa: dayOrders.reduce((s,o)=>s+o.totalCfa,0),
+      ordersCount: dayOrders.length,
+    };
+  });
+
   return {
     revenueCfa: revenue,
     ordersCount: active.length,
@@ -34,5 +46,6 @@ export async function getDashboard() {
     byStatus,
     recentOrders: orders.slice(0, 8),
     topDishes,
+    last7Days: days,
   };
 }

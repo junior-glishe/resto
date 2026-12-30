@@ -3,11 +3,14 @@ import { Link } from 'react-router-dom';
 import { ClipboardList, BarChart3, Wallet, Flame, CalendarDays, UtensilsCrossed, ArrowRight, Activity, LayoutGrid } from 'lucide-react';
 import { adminApi } from '../../services/api';
 import { fcfa } from '../../utils/format';
+import { AdminLoading } from './AdminUi';
 
 export function AdminDashboardPage() {
   const [d, setD] = useState<any>(null);
-  useEffect(()=>{ adminApi.dashboard().then(setD).catch(()=>{}); },[]);
-  if (!d) return <p>Chargement…</p>;
+  const [err, setErr] = useState('');
+  useEffect(()=>{ adminApi.dashboard().then(setD).catch(()=>setErr('Impossible de charger le tableau de bord.')); },[]);
+  if (err) return <div className="panneau" style={{padding:24,color:'#b34e4e'}}>{err}</div>;
+  if (!d) return <AdminLoading text="Chargement du tableau de bord…" />;
   const kpis = [
     {icon:Wallet, tone:'sombre', label:"Chiffre d'affaires", value:fcfa(d.revenueCfa), note:`${d.ordersCount} commandes validées`, href:'/admin/statistiques', link:'Analyser'},
     {icon:Flame, tone:'', label:'En cours', value:String(d.inProgressCount), note:`Sur ${d.ordersCount} commandes au total`, href:'/admin/commandes', link:'Voir la file'},
@@ -60,7 +63,7 @@ export function AdminDashboardPage() {
       <div className="panneau">
         <div className="panneau-tete"><div><h2><ClipboardList size={19}/>Dernières commandes</h2></div><Link className="btn btn-fantome btn-sm" to="/admin/commandes">Tout voir <ArrowRight size={14}/></Link></div>
         <div className="table-wrap"><table><thead><tr><th>Commande</th><th>Client</th><th>Total</th><th>Statut</th></tr></thead><tbody>
-          {d.recentOrders.map((o:any)=>(<tr key={o.id}><td><span style={{fontWeight:700}}>{o.publicCode}</span><div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{new Date(o.placedAt).toLocaleString('fr-FR')}</div></td><td>{o.customer.fullName}<div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{o.customer.phone}</div></td><td><b>{fcfa(o.totalCfa)}</b></td><td><span className={`badge ${o.status==='CANCELLED'?'b-annulee':o.status==='COMPLETED'?'b-terminee':o.status==='CONFIRMED'?'b-validee':o.status==='PREPARING'?'b-preparation':o.status==='OUT_FOR_DELIVERY'?'b-livraison':'b-attente'}`}>{statusLabels[o.status]||o.status}</span></td></tr>))}
+          {d.recentOrders.map((o:any)=>(<tr key={o.id}><td><span style={{fontWeight:700}}>{o.publicCode}</span><div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{new Date(o.placedAt).toLocaleString('fr-FR')}</div></td><td>{o.customer.fullName}<div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{(o.mode==='DINE_IN'||o.mode==='PICKUP')?`Table ${o.tableNumber||'-'}`:o.customer.phone}</div></td><td><b>{fcfa(o.totalCfa)}</b></td><td><span className={`badge ${o.status==='CANCELLED'?'b-annulee':o.status==='COMPLETED'?'b-terminee':o.status==='CONFIRMED'?'b-validee':o.status==='PREPARING'?'b-preparation':o.status==='OUT_FOR_DELIVERY'?'b-livraison':'b-attente'}`}>{statusLabels[o.status]||o.status}</span></td></tr>))}
           {!d.recentOrders.length && <tr><td colSpan={4}><div className="vide">Aucune commande pour le moment.</div></td></tr>}
         </tbody></table></div>
       </div>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@keyframes sa-spin{to{transform:rotate(360deg)}}
+
 @theme {
   --color-vert: #0d0d0d;
   --color-or: #ffc400;

@@ -23,11 +23,12 @@ export async function createOrder(input) {
     const deliveryFeeCfa = input.mode === 'DELIVERY' ? deliveryFee : 0;
     const totalCfa = subtotalCfa - discountCfa + deliveryFeeCfa;
 
-    const phoneNormalized = input.phone.replace(/\s+/g, '').toLowerCase();
+    const rawPhone = (input.mode === 'DINE_IN' || input.mode === 'PICKUP') ? `Table ${ (input.tableNumber || '').trim() }` : (input.phone || '').trim();
+    const phoneNormalized = rawPhone.replace(/\s+/g, '').toLowerCase();
     const customer = await tx.customer.upsert({
       where: { phoneNormalized_fullName: { phoneNormalized, fullName: input.fullName.trim() } },
-      update: { phone: input.phone.trim() },
-      create: { fullName: input.fullName.trim(), phone: input.phone.trim(), phoneNormalized },
+      update: { phone: rawPhone },
+      create: { fullName: input.fullName.trim(), phone: rawPhone, phoneNormalized },
     });
 
     const order = await tx.order.create({
@@ -36,7 +37,8 @@ export async function createOrder(input) {
         customerId: customer.id,
         mode: input.mode,
         status: 'RECEIVED',
-        address: input.mode === 'DELIVERY' ? input.address : null,
+        address: input.mode === 'DELIVERY' ? (input.address || null) : null,
+        tableNumber: (input.mode === 'DINE_IN' || input.mode === 'PICKUP') ? (input.tableNumber || '').trim() : null,
         note: input.note || null,
         subtotalCfa, discountCfa, deliveryFeeCfa, totalCfa,
         items: { create: items },
@@ -46,7 +48,7 @@ export async function createOrder(input) {
       include: { items: true, payments: true, statusEvents: { orderBy: { createdAt: 'asc' } }, customer: true },
     });
     return order;
-  });
+  }, { timeout: 15000 });
 }
 
 const STATUS_FLOW = ['RECEIVED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'READY', 'COMPLETED'];
@@ -112,5 +114,16 @@ export async function trackOrdersByPhone(phone) {
     include: { items: true, payments: true, statusEvents: { orderBy: { createdAt: 'asc' } } },
     orderBy: { placedAt: 'desc' },
     take: 20,
+  });
+}
+
+export async function deleteOrder(id) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({ where: { id }, select: { id: true } });
+    if (!order) throw new HttpError(404, 'Commande introuvable.');
+    await tx.payment.deleteMany({ where: { orderId: id } });
+    await tx.orderStatusEvent.deleteMany({ where: { orderId: id } });
+    await tx.orderItem.deleteMany({ where: { orderId: id } });
+    await tx.order.delete({ where: { id } });
   });
 }
