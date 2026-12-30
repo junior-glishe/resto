@@ -24,7 +24,16 @@ app.use(helmet({
     },
   },
 }));
-app.use(cors({ origin: env.FRONTEND_ORIGIN, credentials: true }));
+const allowedOrigins = env.FRONTEND_ORIGIN.split(',').map(s => s.trim()).filter(Boolean);
+const defaultProdOrigins = ['https://saveurs-afrique.vercel.app'];
+for (const o of defaultProdOrigins) { if (!allowedOrigins.includes(o)) allowedOrigins.push(o); }
+app.use(cors({
+  origin(origin, cb) {
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    return cb(new Error('Origin not allowed by CORS'));
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 app.use('/api', apiLimiter);
