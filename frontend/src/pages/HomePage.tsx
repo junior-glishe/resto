@@ -151,9 +151,8 @@ export function HomePage() {
                 <div className="aspect-[3/2] bg-black/10" />
                 <div className="p-2 sm:p-4 space-y-2">
                   <div className="h-4 bg-black/10 rounded w-3/4" />
-                  <div className="h-3 bg-black/10 rounded w-full" />
-                  <div className="h-3 bg-black/10 rounded w-2/3" />
-                  <div className="flex justify-between items-center pt-2"><div className="h-4 bg-black/10 rounded w-16" /><div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/10" /></div>
+                  <div className="h-3 bg-black/10 rounded w-1/3" />
+                  <div className="flex justify-between items-center pt-3"><div className="h-4 bg-black/10 rounded w-16" /><div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/10" /></div>
                 </div>
               </article>
             )) : pageItems.map(p => (
@@ -164,9 +163,8 @@ export function HomePage() {
                 </Link>
                 <div className="flex flex-col flex-1 p-2 sm:p-4">
                   <h3 className="font-semibold text-sm sm:text-base lg:text-xl"><Link to={`/plat/${p.id}`} className="hover:underline">{p.name}</Link></h3>
-                  <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mt-1 flex-1">{p.description}</p>
-                  <p className="flex items-center gap-1 text-xs sm:text-sm mt-3"><Star className={`w-3 h-3 sm:w-4 sm:h-4 ${avgRating(p.reviews)?'fill-or text-or':'text-black/20'}`} />{avgRating(p.reviews) ? <>{avgRating(p.reviews)} <span className="text-neutral-400">({p.reviews?.length ?? 0})</span></> : 'Nouveau'}</p>
-                  <div className="flex justify-between items-center mt-2"><b className="text-vert text-sm sm:text-lg whitespace-nowrap">{fcfa(p.priceCfa)}</b><button aria-label={`Ajouter ${p.name}`} onClick={()=>{cart.add(p); showToast(p.name+' ajouté au panier');}} className="grid place-items-center shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-or text-black hover:bg-vert hover:text-or active:scale-90 transition"><Plus className="w-5 h-5" /></button></div>
+                  <p className="flex items-center gap-1 text-xs sm:text-sm mt-2"><Star className={`w-3 h-3 sm:w-4 sm:h-4 ${avgRating(p.reviews)?'fill-or text-or':'text-black/20'}`} />{avgRating(p.reviews) ? <>{avgRating(p.reviews)} <span className="text-neutral-400">({p.reviews?.length ?? 0})</span></> : 'Nouveau'}</p>
+                  <div className="flex justify-between items-center mt-auto pt-3"><b className="text-vert text-sm sm:text-lg whitespace-nowrap">{fcfa(p.priceCfa)}</b><button aria-label={`Ajouter ${p.name}`} onClick={()=>{cart.add(p); showToast(p.name+' ajouté au panier');}} className="grid place-items-center shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-or text-black hover:bg-vert hover:text-or active:scale-90 transition"><Plus className="w-5 h-5" /></button></div>
                 </div>
               </article>
             ))}

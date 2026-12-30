@@ -25,12 +25,19 @@ app.use(helmet({
   },
 }));
 const allowedOrigins = env.FRONTEND_ORIGIN.split(',').map(s => s.trim()).filter(Boolean);
-const defaultProdOrigins = ['https://saveurs-afrique.vercel.app', 'http://localhost:5173', 'http://localhost:4173'];
+const defaultProdOrigins = [
+  'https://saveurs-afrique.vercel.app',
+  'https://afrique-saveurs.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:4173',
+];
 for (const o of defaultProdOrigins) { if (!allowedOrigins.includes(o)) allowedOrigins.push(o); }
 app.use(cors({
   origin(origin, cb) {
     if (!origin) return cb(null, true);
-    const ok = allowedOrigins.includes(origin) || /^https:\/\/saveurs-afrique[a-z0-9-]*\.vercel\.app$/.test(origin);
+    const ok = allowedOrigins.includes(origin)
+      || /^https:\/\/saveurs-afrique[a-z0-9-]*\.vercel\.app$/.test(origin)
+      || /^https:\/\/afrique-saveurs[a-z0-9-]*\.vercel\.app$/.test(origin);
     if (ok) return cb(null, true);
     return cb(Object.assign(new Error('Origin not allowed by CORS'), { status: 403 }));
   },
