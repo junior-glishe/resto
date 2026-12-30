@@ -60,7 +60,14 @@ export function CheckoutPage() {
         items: cart.lines.map(l => ({ dishId: l.dish.id, quantity: l.quantity })),
       });
       cart.clear();
-      try { localStorage.setItem('saveurs_last_order_code', order.publicCode); } catch {}
+      try {
+        localStorage.setItem('saveurs_last_order_code', order.publicCode);
+        const raw = localStorage.getItem('saveurs_order_codes');
+        const list = Array.isArray(JSON.parse(raw || '[]')) ? (JSON.parse(raw || '[]') as string[]) : [];
+        const next = [order.publicCode, ...list.filter((c) => c !== order.publicCode)].slice(0, 20);
+        localStorage.setItem('saveurs_order_codes', JSON.stringify(next));
+        if (form.phone?.trim()) localStorage.setItem('saveurs_last_phone', form.phone.trim());
+      } catch {}
       nav(`/suivi/${encodeURIComponent(order.publicCode)}`);
     } catch (err: any) { setError(err?.response?.data?.message || 'Impossible de passer la commande.'); }
     finally { setBusy(false); }
