@@ -1,0 +1,287 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
+enum OrderMode {
+  DELIVERY
+  PICKUP
+}
+
+enum OrderStatus {
+  RECEIVED
+  CONFIRMED
+  PREPARING
+  OUT_FOR_DELIVERY
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_MONEY
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REFUNDED
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  REFUSED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique @db.VarChar(50)
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(ADMIN)
+  isActive     Boolean  @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions     Session[]
+  statusEvents OrderStatusEvent[] @relation("StatusChangedBy")
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  refreshTokenHash String   @unique @map("refresh_token_hash")
+  expiresAt        DateTime @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  ipAddress        String?  @map("ip_address") @db.VarChar(64)
+  userAgent        String?  @map("user_agent") @db.VarChar(512)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Category {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @unique @db.VarChar(80)
+  imageUrl     String?  @map("image_url")
+  sortOrder    Int      @default(0) @map("sort_order")
+  isSystem     Boolean  @default(false) @map("is_system")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  dishes Dish[]
+
+  @@map("categories")
+}
+
+model Dish {
+  id          String   @id @default(uuid()) @db.Uuid
+  categoryId  String   @map("category_id") @db.Uuid
+  name        String   @db.VarChar(160)
+  description String
+  priceCfa    Int      @map("price_cfa")
+  tag         String?  @db.VarChar(60)
+  ratingLabel String?  @map("rating_label") @db.VarChar(40)
+  imageUrl    String?  @map("image_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  reviews  Review[]
+  orderItems OrderItem[]
+
+  @@index([categoryId])
+  @@index([isActive, deletedAt])
+  @@map("dishes")
+}
+
+model Banner {
+  id        String   @id @default(uuid()) @db.Uuid
+  eyebrow   String   @db.VarChar(120)
+  titleHtml String   @map("title_html")
+  body      String
+  imageUrl  String   @map("image_url")
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("banners")
+}
+
+model SiteSetting {
+  id                String   @id @default(uuid()) @db.Uuid
+  promoPercent      Int      @default(20) @map("promo_percent")
+  deliveryFeeCfa    Int      @default(1000) @map("delivery_fee_cfa")
+  stepDurationMs    Int      @default(12000) @map("step_duration_ms")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_settings")
+}
+
+model Customer {
+  id          String   @id @default(uuid()) @db.Uuid
+  fullName    String   @map("full_name") @db.VarChar(160)
+  phone       String   @db.VarChar(40)
+  phoneNormalized String @map("phone_normalized") @db.VarChar(40)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  orders       Order[]
+  reservations Reservation[]
+
+  @@unique([phoneNormalized, fullName])
+  @@index([phoneNormalized])
+  @@map("customers")
+}
+
+model Order {
+  id            String      @id @default(uuid()) @db.Uuid
+  publicCode    String      @unique @map("public_code") @db.VarChar(20)
+  customerId    String      @map("customer_id") @db.Uuid
+  mode          OrderMode
+  status        OrderStatus @default(RECEIVED)
+  address       String?
+  note          String?
+  subtotalCfa   Int         @map("subtotal_cfa")
+  discountCfa   Int         @default(0) @map("discount_cfa")
+  deliveryFeeCfa Int        @default(0) @map("delivery_fee_cfa")
+  totalCfa      Int         @map("total_cfa")
+  placedAt      DateTime    @default(now()) @map("placed_at") @db.Timestamptz(6)
+  cancelledAt   DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer     Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items        OrderItem[]
+  payments     Payment[]
+  statusEvents OrderStatusEvent[]
+
+  @@index([customerId, placedAt(sort: Desc)])
+  @@index([status, placedAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String  @id @default(uuid()) @db.Uuid
+  orderId       String  @map("order_id") @db.Uuid
+  dishId        String? @map("dish_id") @db.Uuid
+  dishName      String  @map("dish_name") @db.VarChar(160)
+  unitPriceCfa  Int     @map("unit_price_cfa")
+  quantity      Int
+  lineTotalCfa  Int     @map("line_total_cfa")
+  imageUrl      String? @map("image_url")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish  Dish? @relation(fields: [dishId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([dishId])
+  @@map("order_items")
+}
+
+model OrderStatusEvent {
+  id          String       @id @default(uuid()) @db.Uuid
+  orderId     String       @map("order_id") @db.Uuid
+  fromStatus  OrderStatus? @map("from_status")
+  toStatus    OrderStatus  @map("to_status")
+  changedById String?      @map("changed_by_id") @db.Uuid
+  note        String?
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("StatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt(sort: Desc)])
+  @@map("order_status_events")
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @map("order_id") @db.Uuid
+  method            PaymentMethod
+  status            PaymentStatus @default(PENDING)
+  amountCfa         Int           @map("amount_cfa")
+  providerReference String?       @unique @map("provider_reference") @db.VarChar(120)
+  confirmedAt       DateTime?     @map("confirmed_at") @db.Timestamptz(6)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model Reservation {
+  id               String            @id @default(uuid()) @db.Uuid
+  publicCode       String            @unique @map("public_code") @db.VarChar(20)
+  customerId       String            @map("customer_id") @db.Uuid
+  reservationAt    DateTime          @map("reservation_at") @db.Timestamptz(6)
+  partySize        Int               @map("party_size")
+  status           ReservationStatus @default(PENDING)
+  note             String?
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([reservationAt])
+  @@index([status])
+  @@map("reservations")
+}
+
+model Review {
+  id         String   @id @default(uuid()) @db.Uuid
+  dishId     String   @map("dish_id") @db.Uuid
+  authorName String   @map("author_name") @db.VarChar(120)
+  rating     Int      @db.SmallInt
+  comment    String
+  isVisible  Boolean  @default(true) @map("is_visible")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  dish Dish @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@index([dishId, createdAt(sort: Desc)])
+  @@map("reviews")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String   @db.VarChar(120)
+  entity    String   @db.VarChar(80)
+  entityId  String?  @map("entity_id") @db.VarChar(80)
+  payload   Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}

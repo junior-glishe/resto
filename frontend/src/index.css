@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-vert: #0d0d0d;
+  --color-or: #ffc400;
+  --color-creme: #fffdf5;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-script: Parisienne, cursive;
+}
+
+html{scroll-behavior:smooth}
+body{-webkit-font-smoothing:antialiased;background:var(--color-creme);color:#171717;overflow-x:hidden}
+section{scroll-margin-top:96px}
+.wrap{width:100%;max-width:1360px;margin:auto;padding-inline:clamp(14px,3.5vw,48px)}
+.btn-or{display:inline-flex;align-items:center;gap:14px;background:#ffc400;color:#0d0d0d;border-radius:999px;padding:8px 9px 8px 22px;font-weight:600;font-size:14px;text-transform:uppercase;transition:.25s}
+.btn-or:hover{background:#ffd43b;transform:translateY(-2px)}
+.btn-or span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0d0d0d;color:#ffc400}
+.voile{background:rgba(0,0,0,.45)}
+.plat{transition:transform .25s,box-shadow .25s}
+.plat:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.14)}
+.plat img{transition:transform .5s}.plat:hover img{transform:scale(1.05)}
+.fond-img{background:#eee6c8}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffc400;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(min-width:1024px){
+header .wrap>div:first-child{order:2;justify-content:center}
+header .wrap>a{order:1;justify-self:start;display:grid;grid-template-columns:auto auto;column-gap:12px;align-items:center;text-align:left}
+header .wrap>a svg{grid-row:span 2;width:40px;height:40px;margin:0}
+header .wrap>a span{font-size:22px;margin:0}header .wrap>a span:last-child{font-size:10px}
+header .wrap>div:last-child{order:3}}
