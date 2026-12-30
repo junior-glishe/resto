@@ -36,7 +36,8 @@ export function CheckoutPage() {
         items: cart.lines.map(l => ({ dishId: l.dish.id, quantity: l.quantity })),
       });
       cart.clear();
-      nav(`/suivi/${order.publicCode}`);
+      try { localStorage.setItem('saveurs_last_order_code', order.publicCode); } catch {}
+      nav(`/suivi/${encodeURIComponent(order.publicCode)}`);
     } catch (err: any) { setError(err?.response?.data?.message || 'Impossible de passer la commande.'); }
     finally { setBusy(false); }
   }

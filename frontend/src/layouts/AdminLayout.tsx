@@ -5,22 +5,22 @@ import { adminApi } from '../services/api';
 import '../admin.css';
 
 const nav = [
-  { to: '/admin', end: true, label: 'Tableau de bord', icon: LayoutDashboard },
-  { to: '/admin/statistiques', label: 'Statistiques', icon: BarChart3 },
-  { to: '/admin/commandes', label: 'Commandes', icon: ReceiptText },
-  { to: '/admin/plats', label: 'Carte / Plats', icon: UtensilsCrossed },
-  { to: '/admin/categories', label: 'Catégories', icon: Tags },
-  { to: '/admin/reservations', label: 'Réservations', icon: CalendarDays },
-  { to: '/admin/avis', label: 'Avis clients', icon: Star },
-  { to: '/admin/bannieres', label: 'Bannières', icon: Images },
-  { to: '/admin/parametres', label: 'Paramètres', icon: Settings },
+  { to: '/resto-admin', end: true, label: 'Tableau de bord', icon: LayoutDashboard },
+  { to: '/resto-admin/statistiques', label: 'Statistiques', icon: BarChart3 },
+  { to: '/resto-admin/commandes', label: 'Commandes', icon: ReceiptText },
+  { to: '/resto-admin/plats', label: 'Carte / Plats', icon: UtensilsCrossed },
+  { to: '/resto-admin/categories', label: 'Catégories', icon: Tags },
+  { to: '/resto-admin/reservations', label: 'Réservations', icon: CalendarDays },
+  { to: '/resto-admin/avis', label: 'Avis clients', icon: Star },
+  { to: '/resto-admin/bannieres', label: 'Bannières', icon: Images },
+  { to: '/resto-admin/parametres', label: 'Paramètres', icon: Settings },
 ];
 
 export function AdminLayout() {
   const navigate = useNavigate();
   const [user, setUser] = useState<{username:string}|null>(null);
-  useEffect(() => { adminApi.me().then(d=>setUser(d.user)).catch(()=>navigate('/admin/connexion')); }, [navigate]);
-  async function logout() { await adminApi.logout().catch(()=>{}); navigate('/admin/connexion'); }
+  useEffect(() => { adminApi.me().then(d=>setUser(d.user)).catch(()=>navigate('/resto-admin/connexion')); }, [navigate]);
+  async function logout() { await adminApi.logout().catch(()=>{}); navigate('/resto-admin/connexion'); }
   return (
     <div className="admin-root">
       <div className="coque">

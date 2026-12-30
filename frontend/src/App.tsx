@@ -33,10 +33,11 @@ export function App() {
           <Route path="/carte" element={<MenuPage />} />
           <Route path="/plat/:id" element={<DishPage />} />
           <Route path="/commande" element={<CheckoutPage />} />
+          <Route path="/suivi" element={<TrackPage />} />
           <Route path="/suivi/:code" element={<TrackPage />} />
           <Route path="/reserver" element={<ReservationPage />} />
-          <Route path="/admin/connexion" element={<AdminLoginPage />} />
-          <Route path="/admin" element={<AdminLayout />}>
+          <Route path="/resto-admin/connexion" element={<AdminLoginPage />} />
+          <Route path="/resto-admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboardPage />} />
             <Route path="statistiques" element={<AdminStatsPage />} />
             <Route path="commandes" element={<AdminOrdersPage />} />

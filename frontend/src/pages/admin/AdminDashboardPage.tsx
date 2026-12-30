@@ -15,10 +15,10 @@ export function AdminDashboardPage() {
   const recentOrders = Array.isArray(d?.recentOrders) ? d.recentOrders : [];
   const today = d?.today && typeof d.today === 'object' ? d.today : { ordersCount:0, revenueCfa:0 };
   const kpis = [
-    {icon:Wallet, tone:'sombre', label:"Chiffre d'affaires", value:fcfa(Number(d?.revenueCfa)||0), note:`${Number(d?.ordersCount)||0} commandes validées`, href:'/admin/statistiques', link:'Analyser'},
-    {icon:Flame, tone:'', label:'En cours', value:String(Number(d?.inProgressCount)||0), note:`Sur ${Number(d?.ordersCount)||0} commandes au total`, href:'/admin/commandes', link:'Voir la file'},
-    {icon:CalendarDays, tone:'bleu', label:'Réservations', value:String(Number(d?.reservationsPending)||0), note:`${Number(d?.reservationsCount)||0} demandes au total`, href:'/admin/reservations', link:'Gérer'},
-    {icon:UtensilsCrossed, tone:'vert', label:'La carte', value:String(Number(d?.dishesCount)||0), note:`${Number(d?.reviewsCount)||0} avis · ${Number(d?.bannersCount)||0} bannières`, href:'/admin/plats', link:'Modifier'},
+    {icon:Wallet, tone:'sombre', label:"Chiffre d'affaires", value:fcfa(Number(d?.revenueCfa)||0), note:`${Number(d?.ordersCount)||0} commandes validées`, href:'/resto-admin/statistiques', link:'Analyser'},
+    {icon:Flame, tone:'', label:'En cours', value:String(Number(d?.inProgressCount)||0), note:`Sur ${Number(d?.ordersCount)||0} commandes au total`, href:'/resto-admin/commandes', link:'Voir la file'},
+    {icon:CalendarDays, tone:'bleu', label:'Réservations', value:String(Number(d?.reservationsPending)||0), note:`${Number(d?.reservationsCount)||0} demandes au total`, href:'/resto-admin/reservations', link:'Gérer'},
+    {icon:UtensilsCrossed, tone:'vert', label:'La carte', value:String(Number(d?.dishesCount)||0), note:`${Number(d?.reviewsCount)||0} avis · ${Number(d?.bannersCount)||0} bannières`, href:'/resto-admin/plats', link:'Modifier'},
   ];
   const statusLabels: Record<string,string> = {RECEIVED:'Commande reçue',CONFIRMED:'Commande validée',PREPARING:'En préparation',OUT_FOR_DELIVERY:'En livraison',READY:'Prête',COMPLETED:'Terminée',CANCELLED:'Annulée'};
   return (
@@ -30,8 +30,8 @@ export function AdminDashboardPage() {
           <p>Suivez le service en direct, gérez la carte et les réservations, et pilotez votre activité depuis un seul endroit.</p>
         </div>
         <div className="hero-actions">
-          <Link className="btn btn-or" to="/admin/commandes"><ClipboardList size={16}/>Commandes</Link>
-          <Link className="btn btn-fantome" to="/admin/statistiques"><BarChart3 size={16}/>Statistiques</Link>
+          <Link className="btn btn-or" to="/resto-admin/commandes"><ClipboardList size={16}/>Commandes</Link>
+          <Link className="btn btn-fantome" to="/resto-admin/statistiques"><BarChart3 size={16}/>Statistiques</Link>
         </div>
       </section>
 
@@ -56,7 +56,7 @@ export function AdminDashboardPage() {
         <div className="panneau">
           <div className="panneau-tete"><div><h2><LayoutGrid size={19}/>Accès rapide</h2><div className="sous">Les opérations les plus fréquentes</div></div></div>
           <div className="grille-outils">
-            {[['/admin/commandes','Commandes','Suivre, valider et faire avancer les commandes.'],['/admin/plats','Carte & plats','Ajouter, modifier ou retirer un plat.'],['/admin/statistiques','Statistiques','Chiffre d’affaires, top plats et activité.'],['/admin/reservations','Réservations','Confirmer ou refuser les demandes.']].map(([href,t,txt])=>(
+            {[['/resto-admin/commandes','Commandes','Suivre, valider et faire avancer les commandes.'],['/resto-admin/plats','Carte & plats','Ajouter, modifier ou retirer un plat.'],['/resto-admin/statistiques','Statistiques','Chiffre d’affaires, top plats et activité.'],['/resto-admin/reservations','Réservations','Confirmer ou refuser les demandes.']].map(([href,t,txt])=>(
               <Link key={href} className="carte-outil" to={href}><h3>{t}</h3><p>{txt}</p><span style={{fontSize:11,fontWeight:700,color:'var(--accent)',display:'inline-flex',alignItems:'center',gap:6}}>Ouvrir <ArrowRight size={14}/></span></Link>
             ))}
           </div>
@@ -64,7 +64,7 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="panneau">
-        <div className="panneau-tete"><div><h2><ClipboardList size={19}/>Dernières commandes</h2></div><Link className="btn btn-fantome btn-sm" to="/admin/commandes">Tout voir <ArrowRight size={14}/></Link></div>
+        <div className="panneau-tete"><div><h2><ClipboardList size={19}/>Dernières commandes</h2></div><Link className="btn btn-fantome btn-sm" to="/resto-admin/commandes">Tout voir <ArrowRight size={14}/></Link></div>
         <div className="table-wrap"><table><thead><tr><th>Commande</th><th>Client</th><th>Total</th><th>Statut</th></tr></thead><tbody>
           {recentOrders.map((o:any)=>(<tr key={o.id}><td><span style={{fontWeight:700}}>{o.publicCode}</span><div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{o.placedAt ? new Date(o.placedAt).toLocaleString('fr-FR') : ''}</div></td><td>{o?.customer?.fullName || ''}<div style={{fontSize:11,color:'var(--gris)',marginTop:3}}>{(o.mode==='DINE_IN'||o.mode==='PICKUP')?`Table ${o.tableNumber||'-'}`:(o?.customer?.phone||'')}</div></td><td><b>{fcfa(Number(o?.totalCfa)||0)}</b></td><td><span className={`badge ${o.status==='CANCELLED'?'b-annulee':o.status==='COMPLETED'?'b-terminee':o.status==='CONFIRMED'?'b-validee':o.status==='PREPARING'?'b-preparation':o.status==='OUT_FOR_DELIVERY'?'b-livraison':'b-attente'}`}>{statusLabels[o.status]||o.status}</span></td></tr>))}
           {!recentOrders.length && <tr><td colSpan={4}><div className="vide">Aucune commande pour le moment.</div></td></tr>}

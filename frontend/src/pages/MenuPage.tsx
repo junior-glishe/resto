@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Star } from 'lucide-react';
+import { ArrowLeft, Plus, ShoppingCart, Star } from 'lucide-react';
 import { publicApi, type Dish } from '../services/api';
 import { avgRating, fcfa, img } from '../utils/format';
 import { useCart } from '../contexts/CartContext';
@@ -14,8 +14,14 @@ export function MenuPage() {
   const names = [...new Set(safeDishes.map(d => d.category?.name || 'Plats'))];
   return (
     <div className="min-h-screen bg-creme pb-20"><div className="wrap py-8">
-      <Link to="/" className="inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-vert"><ArrowLeft className="w-4 h-4" />Accueil</Link>
-      <h1 className="font-serif text-4xl font-bold mt-3 mb-8">Tous nos plats</h1>
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-vert"><ArrowLeft className="w-4 h-4" />Accueil</Link>
+        <Link to="/commande" aria-label="Voir le panier" className="relative grid place-items-center w-11 h-11 rounded-full bg-white border border-black/10 shadow-sm">
+          <ShoppingCart className="w-5 h-5" />
+          {cart.count > 0 && <b className="absolute -top-2 -right-2 grid place-items-center min-w-5 h-5 px-1 rounded-full bg-or text-black text-[11px]">{cart.count}</b>}
+        </Link>
+      </div>
+      <h1 className="font-serif text-4xl font-bold mt-1 mb-8">Tous nos plats</h1>
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {Array.from({length:8}).map((_,i)=>(

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, ShoppingCart, Sprout, Search, SlidersHorizontal, ArrowRight, Star, Plus, Minus, X, Utensils, ShoppingBag, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Menu, ShoppingCart, Sprout, Search, Bell, ArrowRight, Star, Plus, Minus, X, Utensils, ShoppingBag, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaWhatsapp } from 'react-icons/fa6';
 import { publicApi, type Banner, type Category, type Dish, type Settings } from '../services/api';
 import { avgRating, fcfa, img } from '../utils/format';
 import { useCart } from '../contexts/CartContext';
 
-type Modal = null | 'menu' | 'panier' | 'resa';
+type Modal = null | 'menu' | 'panier' | 'resa' | 'notif';
 const champ = "w-full border rounded-xl px-4 py-3 mt-3";
 const bouton = "w-full bg-vert text-white rounded-full py-3 font-semibold mt-4";
 
@@ -20,7 +20,6 @@ export function HomePage() {
   const [slide, setSlide] = useState(0);
   const [cat, setCat] = useState('Tout');
   const [q, setQ] = useState('');
-  const [trie, setTrie] = useState(false);
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState<Modal>(null);
   const [toast, setToast] = useState('');
@@ -28,15 +27,17 @@ export function HomePage() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
+  const [orderNotice, setOrderNotice] = useState<string | null>(null);
+  const [readyOrderCode, setReadyOrderCode] = useState<string | null>(null);
   const faqs = [
-    ['Proposez-vous la livraison ?', 'Oui. Nous livrons à Cotonou et environs. Les frais de livraison sont indiqués au moment de la commande.'],
-    ['Quels moyens de paiement acceptez-vous ?', 'Vous pouvez payer en espèces à la livraison ou par Mobile Money, selon votre préférence.'],
-    ['Puis-je commander à emporter ou manger sur place ?', 'Oui. Lors de la commande, choisissez « À emporter », « Sur place » ou « Livraison » selon votre préférence.'],
-    ['Comment suivre ma commande ?', 'Après validation, un code de suivi vous est attribué. Vous pouvez consulter l’avancement depuis la page « Mes commandes ».'],
-    ['Puis-je modifier ou annuler ma commande ?', 'Contactez-nous rapidement après la commande avec votre code de suivi. Nous ferons le nécessaire selon l’état de préparation.'],
-    ['Puis-je réserver une table ?', 'Oui. Utilisez le bouton « Réserver » pour choisir la date, l’heure et le nombre de personnes.'],
-    ['Les plats sont-ils préparés sur place ?', 'Oui, nos plats sont préparés chaque jour avec des ingrédients frais, dans le respect des recettes africaines.'],
-    ['Proposez-vous des options pour les allergies ?', 'Indiquez vos allergies ou remarques dans le champ prévu lors de la commande. Nous en tiendrons compte dans la mesure du possible.'],
+    ['Comment passer une commande ?', 'Choisissez vos plats depuis la carte, ajoutez-les au panier, puis validez votre commande en renseignant vos informations.'],
+    ['Quels modes de commande sont disponibles ?', 'Vous pouvez commander en livraison, à emporter ou sur place. Le formulaire s’adapte selon le mode choisi (adresse pour la livraison, numéro de table pour sur place/à emporter).'],
+    ['Quels moyens de paiement acceptez-vous ?', 'Vous pouvez payer en espèces ou par Mobile Money. Le moyen de paiement se choisit au moment de la commande.'],
+    ['Comment suivre ma commande ?', 'Après validation, la page « Suivre ma commande » s’ouvre automatiquement avec le statut en temps réel et tous les détails (articles, total, paiement, mode de réception).'],
+    ['Puis-je réserver une table ?', 'Oui. Cliquez sur « Réserver une table », puis indiquez votre nom, téléphone, date/heure et nombre de personnes.'],
+    ['Où voir les détails d’un plat ?', 'Cliquez sur un plat pour ouvrir sa page détail : description complète, avis clients, note et plats similaires.'],
+    ['Puis-je laisser un avis sur un plat ?', 'Oui. Sur la page détail d’un plat, vous pouvez donner une note et écrire un commentaire.'],
+    ['Les frais de livraison et la remise sont-ils affichés ?', 'Oui. Le sous-total, la remise éventuelle, les frais de livraison (si applicable) et le total final sont affichés clairement avant validation.'],
   ];
 
   useEffect(() => {
@@ -53,11 +54,37 @@ export function HomePage() {
   useEffect(() => { if (banners.length < 2 || modal) return; if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const t = setInterval(() => setSlide(s => (s + 1) % banners.length), 6000); return () => clearInterval(t); }, [banners.length, modal]);
   function showToast(t:string){ setToast(t); window.setTimeout(()=>setToast(''), 2000); }
 
+  useEffect(() => {
+    let alive = true;
+    const check = async () => {
+      try {
+        const code = localStorage.getItem('saveurs_last_order_code');
+        if (!code) { if (alive) { setOrderNotice(null); setReadyOrderCode(null); } return; }
+        const o = await publicApi.getOrder(code);
+        const status = o?.status;
+        const seenKey = `saveurs_last_order_seen_status_${code}`;
+        const seen = localStorage.getItem(seenKey);
+        if (status === 'COMPLETED' || status === 'CANCELLED' || status === 'READY') {
+          const msg = status === 'COMPLETED' ? `Votre commande ${code} est terminée.` : status === 'CANCELLED' ? `Votre commande ${code} a été annulée.` : `Votre commande ${code} est prête.`;
+          if (alive) setOrderNotice(msg);
+          if (seen !== status) {
+            if (alive) { showToast(msg); if (status === 'READY') setReadyOrderCode(code); }
+            localStorage.setItem(seenKey, status);
+          }
+        } else {
+          if (alive) { setOrderNotice(null); }
+        }
+      } catch {}
+    };
+    check();
+    const t = setInterval(check, 10000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
   const filtered = useMemo(() => {
     let l = dishes.filter(p => (cat === 'Tout' || p.category?.name === cat) && (p.name + ' ' + p.description).toLowerCase().includes(q.toLowerCase()));
-    if (trie) l = [...l].sort((a,b)=>a.priceCfa-b.priceCfa);
     return l;
-  }, [dishes, cat, q, trie]);
+  }, [dishes, cat, q]);
   const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false));
   useEffect(() => { if (typeof window === 'undefined' || !window.matchMedia) return; const m = window.matchMedia('(min-width: 1024px)'); const on = (e:MediaQueryListEvent|MediaQueryList) => setIsDesktop(e.matches); on(m); m.addEventListener?.('change', on as any); return () => m.removeEventListener?.('change', on as any); }, []);
   const perPage = isDesktop && cat === 'Tout' && !q ? filtered.length || 1 : 6;
@@ -84,6 +111,7 @@ export function HomePage() {
             <nav className="hidden lg:flex gap-5 xl:gap-8 text-sm font-medium">
               <a href="#accueil" className="hover:underline decoration-or decoration-4 underline-offset-8">Accueil</a>
               <Link to="/carte" className="hover:underline decoration-or decoration-4 underline-offset-8">Carte</Link>
+              <Link to="/suivi" className="hover:underline decoration-or decoration-4 underline-offset-8">Suivre ma commande</Link>
               <Link to="/commande" className="hover:underline decoration-or decoration-4 underline-offset-8">Mes commandes</Link>
               <a href="#offre" className="hover:underline decoration-or decoration-4 underline-offset-8">Offres</a>
               <button onClick={()=>setModal('resa')} className="hover:underline decoration-or decoration-4 underline-offset-8">Réservations</button>
@@ -109,7 +137,10 @@ export function HomePage() {
             <Search className="w-6 h-6 shrink-0" />
             <input id="q" type="search" value={q} onChange={e=>{setQ(e.target.value); setPage(1);}} placeholder="Rechercher un plat, une cuisine…" className="w-full bg-transparent outline-none text-[15px] sm:text-base" />
           </label>
-          <button id="tri" aria-label="Trier par prix" aria-pressed={trie} title="Trier par prix" onClick={()=>{const next=!trie; setTrie(next); setPage(1); showToast(next?'Tri : du moins cher au plus cher':'Tri : ordre par défaut');}} className={`shrink-0 grid place-items-center w-[60px] h-[60px] rounded-full transition ${trie?'bg-vert text-or ring-2 ring-or':'bg-or text-black'}`}><SlidersHorizontal /></button>
+          <button id="notif" aria-label="Notifications" title="Notifications" onClick={()=>setModal('notif')} className="relative shrink-0 grid place-items-center w-[60px] h-[60px] rounded-full transition hover:bg-black/5">
+            <Bell />
+            {(promo > 0 || !!orderNotice) && <span className="absolute top-2 right-2 w-3 h-3 rounded-full bg-[#e24a3b] ring-2 ring-creme" />}
+          </button>
         </div>
 
         <section className="relative mt-5 overflow-hidden rounded-[28px] bg-[#0d0d0d] text-white min-h-[390px] lg:min-h-[540px]">
@@ -299,6 +330,7 @@ export function HomePage() {
           {modal==='menu' && <div>
             {[['#accueil','Accueil'],['#plats','La carte'],['#offre','Offre du week-end']].map(([href,label])=><a key={href} href={href} onClick={()=>setModal(null)} className="block py-3 border-b text-lg">{label}</a>)}
             <Link to="/carte" onClick={()=>setModal(null)} className="block py-3 border-b text-lg">Voir tous les plats</Link>
+            <Link to="/suivi" onClick={()=>setModal(null)} className="block py-3 border-b text-lg">Suivre ma commande</Link>
             <Link to="/commande" onClick={()=>setModal(null)} className="block py-3 border-b text-lg">Mes commandes</Link>
             <button onClick={()=>setModal('resa')} className={bouton}>Réserver une table</button>
           </div>}
@@ -310,6 +342,17 @@ export function HomePage() {
             <input required type="number" min="1" max="20" placeholder="Nombre de personnes" className={champ} value={resa.partySize} onChange={e=>setResa({...resa,partySize:+e.target.value})} />
             <button disabled={busy} className={bouton}>{busy?'Envoi…':'Confirmer la réservation'}</button>
           </form>}
+          {modal==='notif' && <div>
+            <h3 className="font-serif text-2xl mb-3">Notifications</h3>
+            {orderNotice ? <div className="bg-[#fbf8f2] border border-black/5 rounded-2xl p-4 mb-3">
+              <p className="text-sm font-medium">{orderNotice}</p>
+              {(() => { try { const c = localStorage.getItem('saveurs_last_order_code'); return c ? <Link to={`/suivi/${encodeURIComponent(c)}`} onClick={()=>setModal(null)} className="inline-flex items-center gap-2 mt-3 text-sm font-semibold text-vert">Voir le suivi <ArrowRight className="w-4 h-4" /></Link> : null; } catch { return null; } })()}
+            </div> : null}
+            {promo > 0 && <div className="bg-[#fbf8f2] border border-black/5 rounded-2xl p-4 mb-3">
+              <p className="text-sm font-medium">Promo du moment : -{promo}% sur les plats.</p>
+            </div>}
+            {!orderNotice && !(promo > 0) && <p className="text-sm text-neutral-500">Aucune nouvelle notification.</p>}
+          </div>}
           {modal==='panier' && <div>
             <h3 className="font-serif text-2xl mb-3">Mon panier</h3>
             {(Array.isArray(cart.lines) && cart.lines.length) ? <>
@@ -328,6 +371,18 @@ export function HomePage() {
       </div>}
 
       <div id="toast" role="status" className={`fixed left-1/2 -translate-x-1/2 bottom-32 lg:bottom-8 z-40 bg-vert text-white text-sm px-5 py-3 rounded-full pointer-events-none transition ${toast?'opacity-100':'opacity-0'}`}>{toast}</div>
+
+      {readyOrderCode && <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] grid place-items-center p-4" onClick={(e)=>{ if(e.target===e.currentTarget) setReadyOrderCode(null); }}>
+        <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-black/5 text-center">
+          <div className="w-14 h-14 rounded-full bg-or/20 text-vert grid place-items-center mx-auto mb-4"><Bell className="w-7 h-7" /></div>
+          <h3 className="font-serif text-2xl font-bold">Commande prête</h3>
+          <p className="text-neutral-600 mt-2 text-sm">Votre commande <b>{readyOrderCode}</b> est prête. Vous pouvez consulter tous les détails.</p>
+          <div className="mt-6 flex gap-3 justify-center flex-wrap">
+            <Link to={`/suivi/${encodeURIComponent(readyOrderCode)}`} onClick={()=>setReadyOrderCode(null)} className="bg-or text-black rounded-full px-6 py-3 font-semibold inline-flex items-center gap-2">Voir le suivi <ArrowRight className="w-4 h-4" /></Link>
+            <button onClick={()=>setReadyOrderCode(null)} className="rounded-full px-6 py-3 font-semibold border border-black/10">Fermer</button>
+          </div>
+        </div>
+      </div>}
     </div>
   );
 }
