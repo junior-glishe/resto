@@ -116,10 +116,23 @@ export function TrackPage() {
         {o.note ? <div className="mt-4 p-4 rounded-2xl bg-[#fbf8f2] border border-black/5 text-sm"><span className="font-semibold">Note :</span> {o.note}</div> : null}
       </div>
 
-      {o.mode === 'DELIVERY' && o.status === 'OUT_FOR_DELIVERY' && (
+      {o.mode === 'DELIVERY' && !['COMPLETED','CANCELLED'].includes(o.status) && (
         <div className="bg-white border border-black/5 rounded-3xl p-6 mt-6 shadow-sm">
-          <h2 className="font-serif text-2xl font-bold mb-2">Position du livreur</h2>
-          <p className="text-sm text-neutral-500 mb-4">{driverLoc ? 'Position en temps réel du livreur (mise à jour automatique).' : 'Le livreur n’a pas encore partagé sa position.'}</p>
+          <div className="flex items-start justify-between gap-3 flex-wrap mb-2">
+            <h2 className="font-serif text-2xl font-bold">Position du livreur</h2>
+            {driverLoc && (
+              <a href={`https://www.google.com/maps?q=${driverLoc.lat},${driverLoc.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-black/10 px-4 py-2 text-sm font-semibold hover:border-black/30">
+                Ouvrir la carte
+              </a>
+            )}
+          </div>
+          <p className="text-sm text-neutral-500 mb-4">
+            {driverLoc
+              ? 'Position en temps réel du livreur (mise à jour automatique).'
+              : o.status === 'OUT_FOR_DELIVERY'
+                ? 'Le livreur n’a pas encore partagé sa position.'
+                : 'La carte sera disponible dès que le livreur sera en route.'}
+          </p>
           <div className="rounded-2xl overflow-hidden border border-black/10 bg-[#f6f3ea]" style={{height:320}}>
             {driverLoc ? (
               <MapContainer center={[driverLoc.lat, driverLoc.lng]} zoom={15} style={{height:'100%',width:'100%'}}>
@@ -128,7 +141,9 @@ export function TrackPage() {
                 <Marker position={[driverLoc.lat, driverLoc.lng]}><Popup>Position du livreur</Popup></Marker>
               </MapContainer>
             ) : (
-              <div className="h-full grid place-items-center text-sm text-neutral-500 p-6 text-center">En attente de la position du livreur…</div>
+              <div className="h-full grid place-items-center text-sm text-neutral-500 p-6 text-center">
+                {o.status === 'OUT_FOR_DELIVERY' ? 'En attente de la position du livreur…' : 'Le suivi sur carte s’affichera ici quand la livraison commencera.'}
+              </div>
             )}
           </div>
         </div>
