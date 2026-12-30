@@ -22,7 +22,9 @@ const AdminReservationsPage = lazy(() => import('./pages/admin/AdminReservations
 const AdminReviewsPage = lazy(() => import('./pages/admin/AdminReviewsPage').then(m => ({ default: m.AdminReviewsPage })));
 const AdminDeliveryPage = lazy(() => import('./pages/admin/AdminDeliveryPage').then(m => ({ default: m.AdminDeliveryPage })));
 const DeliveryLoginPage = lazy(() => import('./pages/delivery/DeliveryLoginPage').then(m => ({ default: m.DeliveryLoginPage })));
-const DeliveryPage = lazy(() => import('./pages/delivery/DeliveryPage').then(m => ({ default: m.DeliveryPage })));
+const DeliveryLayout = lazy(() => import('./pages/delivery/DeliveryLayout').then(m => ({ default: m.DeliveryLayout })));
+const DeliveryDashboardPage = lazy(() => import('./pages/delivery/DeliveryDashboardPage').then(m => ({ default: m.DeliveryDashboardPage })));
+const DeliveryOrderPage = lazy(() => import('./pages/delivery/DeliveryOrderPage').then(m => ({ default: m.DeliveryOrderPage })));
 
 function Loading() {
   return <div style={{minHeight:'50vh',display:'grid',placeItems:'center'}}><div style={{width:36,height:36,border:'3px solid #eee6c8',borderTopColor:'#d4a017',borderRadius:'50%',animation:'sa-spin .8s linear infinite'}} /><style>{`@keyframes sa-spin{to{transform:rotate(360deg)}}`}</style></div>;
@@ -70,7 +72,10 @@ function AppRoutes() {
             <Route path="parametres" element={<AdminSettingsPage />} />
           </Route>
           <Route path="/livreur/connexion" element={<DeliveryLoginPage />} />
-          <Route path="/livreur" element={<DeliveryPage />} />
+          <Route path="/livreur" element={<DeliveryLayout />}>
+            <Route index element={<DeliveryDashboardPage />} />
+            <Route path="commande/:id" element={<DeliveryOrderPage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

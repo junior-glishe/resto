@@ -30,7 +30,7 @@ export function DeliveryLoginPage() {
         <div style={{position:'relative',margin:'40px 0'}} className="admin-login-copy">
           <p className="script" style={{fontSize:40,color:'#ffc400'}}>Espace livreur</p>
           <h1 style={{fontFamily:'"Source Serif 4",Georgia,serif',fontSize:'clamp(32px,5vw,60px)',lineHeight:1.04,marginTop:8}}>Livrez avec <span style={{color:'#efe7d7'}}>confiance.</span></h1>
-          <p style={{color:'#b8b2a8',lineHeight:1.8,maxWidth:430,marginTop:22,fontSize:14}}>Consultez les commandes qui vous sont assignées et partagez votre position en temps réel.</p>
+          <p style={{color:'#b8b2a8',lineHeight:1.8,maxWidth:430,width:'100%',marginTop:22,fontSize:14}}>Consultez les commandes qui vous sont assignées et partagez votre position en temps réel.</p>
         </div>
         <div style={{position:'relative',fontSize:12,color:'#7f796f',display:'flex',alignItems:'center',gap:8}}><span style={{width:6,height:6,borderRadius:99,background:'#ffc400',display:'inline-block'}}/>Accès réservé aux livreurs</div>
       </div>
