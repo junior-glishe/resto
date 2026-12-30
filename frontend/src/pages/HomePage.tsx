@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Menu, ShoppingCart, Sprout, Search, Bell, ArrowRight, Star, Plus, Minus, X, Utensils, ShoppingBag, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaWhatsapp } from 'react-icons/fa6';
@@ -29,11 +29,11 @@ export function HomePage() {
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
   const [readyOrderCode, setReadyOrderCode] = useState<string | null>(null);
-  const faqs = [
+  const faqs: [string, ReactNode][] = [
     ['Comment passer une commande ?', 'Choisissez vos plats depuis la carte, ajoutez-les au panier, puis validez votre commande en renseignant vos informations.'],
     ['Quels modes de commande sont disponibles ?', 'Vous pouvez commander en livraison, à emporter ou sur place. Le formulaire s’adapte selon le mode choisi (adresse pour la livraison, numéro de table pour sur place/à emporter).'],
     ['Quels moyens de paiement acceptez-vous ?', 'Vous pouvez payer en espèces ou par Mobile Money. Le moyen de paiement se choisit au moment de la commande.'],
-    ['Comment suivre ma commande ?', 'Après validation, la page « Suivre ma commande » s’ouvre automatiquement avec le statut en temps réel et tous les détails (articles, total, paiement, mode de réception).'],
+    ['Comment suivre ma commande ?', <>Après validation, le suivi s’affiche automatiquement. Vous pouvez aussi cliquer sur la page <Link to="/suivi" className="text-vert font-semibold underline">Suivre ma commande</Link> pour voir le statut en temps réel et tous les détails (articles, total, paiement, mode de réception).</>],
     ['Puis-je réserver une table ?', 'Oui. Cliquez sur « Réserver une table », puis indiquez votre nom, téléphone, date/heure et nombre de personnes.'],
     ['Où voir les détails d’un plat ?', 'Cliquez sur un plat pour ouvrir sa page détail : description complète, avis clients, note et plats similaires.'],
     ['Puis-je laisser un avis sur un plat ?', 'Oui. Sur la page détail d’un plat, vous pouvez donner une note et écrire un commentaire.'],
@@ -143,17 +143,21 @@ export function HomePage() {
         </div>
 
         <section className="relative mt-5 overflow-hidden rounded-[28px] bg-[#0d0d0d] text-white min-h-[390px] lg:min-h-[540px]">
-          {hero && <img id="hImg" alt="" referrerPolicy="no-referrer" src={img(hero.imageUrl, 1000)} fetchPriority="high" decoding="async" className="absolute inset-y-0 left-0 h-full w-full object-cover" />}
+          {hero && <img id="hImg" key={hero.imageUrl || slide} alt="" referrerPolicy="no-referrer" src={img(hero.imageUrl, 1000)} fetchPriority="high" decoding="async" className="hero-media absolute inset-y-0 left-0 h-full w-full object-cover" />}
           <div className="voile absolute inset-0"></div>
-          <div className="relative p-7 pb-16 sm:p-12 lg:p-20">
-            <p id="hScript" className="font-script text-[#ffc400] text-3xl lg:text-5xl">{hero?.eyebrow}</p>
-            <h1 id="hTitre" className="font-serif font-semibold uppercase leading-[1.2] mt-3 text-[30px] sm:text-5xl lg:text-7xl" dangerouslySetInnerHTML={{__html: hero?.titleHtml || ''}} />
-            <p id="hTexte" className="mt-4 max-w-[260px] sm:max-w-sm lg:max-w-md leading-relaxed text-sm sm:text-base lg:text-lg text-white/90">{hero?.body}</p>
-            <button onClick={()=>setModal('resa')} className="group mt-6 inline-flex items-center gap-3 rounded-full border border-[#ffc400]/60 bg-black/20 backdrop-blur-sm pl-3 pr-6 py-2.5 text-sm font-semibold uppercase tracking-[.08em] text-white transition hover:bg-[#ffc400] hover:text-[#0d0d0d] hover:border-[#ffc400]">
-              <span className="grid place-items-center w-9 h-9 rounded-full bg-[#ffc400] text-[#0d0d0d] transition group-hover:bg-[#0d0d0d] group-hover:text-[#ffc400]"><CalendarDays className="w-4 h-4" /></span>
-              Réserver une table
-            </button>
+          {hero ? (
+          <div key={`${slide}-${hero.id || hero.imageUrl}`} className="relative p-7 pb-16 sm:p-12 lg:p-20">
+            <p id="hScript" className="hero-anim hero-anim-1 font-script text-[#ffc400] text-3xl lg:text-5xl">{hero.eyebrow}</p>
+            <h1 id="hTitre" className="hero-anim hero-anim-2 font-serif font-semibold uppercase leading-[1.2] mt-3 text-[30px] sm:text-5xl lg:text-7xl" dangerouslySetInnerHTML={{__html: hero.titleHtml || ''}} />
+            <p id="hTexte" className="hero-anim hero-anim-3 mt-4 max-w-[260px] sm:max-w-sm lg:max-w-md leading-relaxed text-sm sm:text-base lg:text-lg text-white/90">{hero.body}</p>
+            <div className="hero-anim hero-anim-4 mt-6">
+              <button onClick={()=>setModal('resa')} className="group inline-flex items-center gap-3 rounded-full border border-[#ffc400]/60 bg-black/20 backdrop-blur-sm pl-3 pr-6 py-2.5 text-sm font-semibold uppercase tracking-[.08em] text-white transition hover:bg-[#ffc400] hover:text-[#0d0d0d] hover:border-[#ffc400]">
+                <span className="grid place-items-center w-9 h-9 rounded-full bg-[#ffc400] text-[#0d0d0d] transition group-hover:bg-[#0d0d0d] group-hover:text-[#ffc400]"><CalendarDays className="w-4 h-4" /></span>
+                Réserver une table
+              </button>
+            </div>
           </div>
+          ) : <div className="relative p-7 pb-16 sm:p-12 lg:p-20 min-h-[390px] lg:min-h-[540px]" />}
           <div id="dots" className="absolute bottom-4 inset-x-0 flex justify-center gap-4">
             {banners.map((_,k)=>(<button key={k} aria-label={`Diapo ${k+1}`} onClick={()=>setSlide(k)} className={`h-2.5 rounded-full transition-all ${k===slide?'w-4 bg-or':'w-2.5 bg-white'}`}></button>))}
           </div>
