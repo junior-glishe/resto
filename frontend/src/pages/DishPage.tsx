@@ -148,14 +148,6 @@ export function DishPage() {
 
             {added && <p className="mt-4 text-sm bg-vert/10 text-vert rounded-xl px-4 py-3">{added}</p>}
 
-            <div className="mt-8 grid grid-cols-3 gap-3">
-              {[['Préparé', 'Frais du jour'], ['Service', 'Rapide & soigné'], ['Paiement', 'Cash / Mobile Money']].map(([t,v])=>(
-                <div key={t} className="bg-white/70 border border-black/5 rounded-2xl px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[.12em] text-neutral-400 font-semibold">{t}</p>
-                  <p className="text-sm font-medium text-vert mt-1">{v}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
 
