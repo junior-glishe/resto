@@ -19,8 +19,18 @@ const nav = [
 export function AdminLayout() {
   const navigate = useNavigate();
   const [user, setUser] = useState<{username:string}|null>(null);
-  useEffect(() => { adminApi.me().then(d=>setUser(d.user)).catch(()=>navigate('/resto-admin/connexion')); }, [navigate]);
-  async function logout() { await adminApi.logout().catch(()=>{}); navigate('/resto-admin/connexion'); }
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    adminApi.me()
+      .then(d => { if (alive) setUser(d.user); })
+      .catch(() => { if (alive) navigate('/resto-admin/connexion', { replace: true }); })
+      .finally(() => { if (alive) setChecking(false); });
+    return () => { alive = false; };
+  }, [navigate]);
+  async function logout() { await adminApi.logout().catch(()=>{}); navigate('/resto-admin/connexion', { replace: true }); }
+  if (checking) return <div className="admin-root" style={{minHeight:'100vh',display:'grid',placeItems:'center'}}><div style={{width:36,height:36,border:'3px solid #eee6c8',borderTopColor:'#d4a017',borderRadius:'50%',animation:'sa-spin .8s linear infinite'}} /><style>{`@keyframes sa-spin{to{transform:rotate(360deg)}}`}</style></div>;
+  if (!user) return null;
   return (
     <div className="admin-root">
       <div className="coque">
