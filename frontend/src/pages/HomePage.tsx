@@ -212,7 +212,7 @@ export function HomePage() {
         </section>
 
         <section id="offre" className="relative mt-5 lg:mt-10 overflow-hidden rounded-[26px] bg-[#0d0d0d] text-white min-h-[196px] lg:min-h-[320px]">
-          <img src={img('Poulet grillé!.JPG',900)} alt="Poulet grillé" loading="lazy" decoding="async" className="absolute inset-y-0 left-0 h-full w-full object-cover" />
+          <img src={img('Poulet grillé!.JPG',900)} alt="Poulet grillé" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" onError={(e)=>{const el=e.currentTarget; if(el.dataset.fallback) return; el.dataset.fallback='1'; el.src='https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=1200&q=80&auto=format&fit=crop';}} />
           <div className="voile absolute inset-0"></div>
           <div className="relative p-7 lg:p-16">
             <p className="text-[#ffc400] uppercase font-medium text-sm lg:text-xl">Spécial week-end</p>
