@@ -21,13 +21,12 @@ export function DishPage() {
   const [form, setForm] = useState({ authorName: '', rating: 5, comment: '' });
   const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState('');
-  const [added, setAdded] = useState('');
   const cart = useCart();
   const nav = useNavigate();
 
   useEffect(() => {
     if (!id) return;
-    setLoading(true); setQty(1); setMsg(''); setAdded('');
+    setLoading(true); setQty(1); setMsg('');
     Promise.all([
       publicApi.catalog().then(d => {
         const list = Array.isArray(d?.dishes) ? d.dishes : [];
@@ -41,10 +40,8 @@ export function DishPage() {
 
   function addToCart(goCheckout = false) {
     if (!dish) return;
-    for (let i = 0; i < qty; i++) cart.add(dish);
+    cart.add(dish, qty);
     if (goCheckout) { nav('/commande'); return; }
-    setAdded(`${qty} × ${dish.name} ajouté au panier`);
-    window.setTimeout(()=>setAdded(''), 2200);
   }
 
   async function submit(e: React.FormEvent) {
@@ -146,7 +143,6 @@ export function DishPage() {
               </button>
             </div>
 
-            {added && <p className="mt-4 text-sm bg-vert/10 text-vert rounded-xl px-4 py-3">{added}</p>}
 
           </div>
         </div>
