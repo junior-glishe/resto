@@ -26,7 +26,7 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
     if (last) {
       if (leaving) return;
       setLeaving(true);
-      window.setTimeout(onDone, 720);
+      window.setTimeout(onDone, 1500);
     } else {
       setI((v) => v + 1);
     }
@@ -34,7 +34,7 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
   return (
     <main className={`sa-splash ${leaving ? 'sa-splash-leave' : ''}`} role="dialog" aria-label="Bienvenue">
       <style>{`
-.sa-splash{--u:min(.21739vw, .10070dvh, 1.1px);--yellow:#f5b800;position:fixed;inset:0;z-index:200;background:#fff;color:#111;font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;height:100dvh;min-height:520px;display:grid;grid-template-rows:60% 40%;transform:translateY(0);transition:transform .72s cubic-bezier(.76,0,.24,1),border-radius .72s cubic-bezier(.76,0,.24,1),box-shadow .72s ease;will-change:transform;box-shadow:0 18px 50px rgba(0,0,0,.14)}
+.sa-splash{--u:min(.21739vw, .10070dvh, 1.1px);--yellow:#f5b800;position:fixed;inset:0;z-index:200;background:#fff;color:#111;font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;height:100dvh;min-height:520px;display:grid;grid-template-rows:60% 40%;transform:translateY(0);transition:transform 1.5s cubic-bezier(.65,0,.35,1),border-radius 1.5s cubic-bezier(.65,0,.35,1),box-shadow 1.5s ease;will-change:transform;box-shadow:0 18px 50px rgba(0,0,0,.14)}
 .sa-splash.sa-splash-leave{transform:translateY(-108%);border-radius:0 0 36px 36px;box-shadow:0 30px 70px rgba(0,0,0,.22);pointer-events:none}
 .sa-splash *{box-sizing:border-box}
 .sa-splash .hero{position:relative;overflow:hidden;background:var(--yellow)}
