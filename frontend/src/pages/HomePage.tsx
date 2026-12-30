@@ -109,7 +109,6 @@ export function HomePage() {
           <div className="flex items-center">
             <button className="lg:hidden p-1" aria-label="Ouvrir le menu" onClick={()=>setModal('menu')}><Menu className="w-8 h-8" /></button>
             <nav className="hidden lg:flex gap-5 xl:gap-8 text-sm font-medium">
-              <a href="#accueil" className="hover:underline decoration-or decoration-4 underline-offset-8">Accueil</a>
               <Link to="/carte" className="hover:underline decoration-or decoration-4 underline-offset-8">Carte</Link>
               <Link to="/suivi" className="hover:underline decoration-or decoration-4 underline-offset-8">Suivre ma commande</Link>
               <Link to="/commande" className="hover:underline decoration-or decoration-4 underline-offset-8">Mes commandes</Link>
@@ -328,7 +327,7 @@ export function HomePage() {
         <div className="w-[min(92vw,440px)] rounded-3xl p-6 bg-white relative max-h-[90vh] overflow-auto">
           <button className="float-right" aria-label="Fermer" onClick={()=>setModal(null)}><X /></button>
           {modal==='menu' && <div>
-            {[['#accueil','Accueil'],['#plats','La carte'],['#offre','Offre du week-end']].map(([href,label])=><a key={href} href={href} onClick={()=>setModal(null)} className="block py-3 border-b text-lg">{label}</a>)}
+            {[['#plats','La carte'],['#offre','Offre du week-end']].map(([href,label])=><a key={href} href={href} onClick={()=>setModal(null)} className="block py-3 border-b text-lg">{label}</a>)}
             <Link to="/carte" onClick={()=>setModal(null)} className="block py-3 border-b text-lg">Voir tous les plats</Link>
             <Link to="/suivi" onClick={()=>setModal(null)} className="block py-3 border-b text-lg">Suivre ma commande</Link>
             <Link to="/commande" onClick={()=>setModal(null)} className="block py-3 border-b text-lg">Mes commandes</Link>
